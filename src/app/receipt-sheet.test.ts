@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@guchho/test'
 
-import type { PrintableReceipt } from '../domain/print.ts'
+import type { Receipt } from '../db/types.ts'
+import { buildPrintableReceipt, type PrintableReceipt } from '../domain/print.ts'
 import { FakeDocument, FakeElement, FakeWindow } from '../test/fake-dom.ts'
 
 import { renderReceiptSheet } from './receipt-sheet.ts'
@@ -139,6 +140,97 @@ describe('receipt sheet', () => {
     expect(text).toContain('Quarterly (3 months)')
     expect(text).toContain('Total Rent')
     expect(text).toContain('Net Amount Received')
+  })
+
+  it('shows the net amount for a stored rent TDS receipt', () => {
+    const receipt: Receipt = {
+      id: 'r1',
+      receiptNumber: 'PN-2026-0006',
+      receiptType: 'rent',
+      customerId: null,
+      customerName: null,
+      propertyId: null,
+      propertyName: null,
+      receiptDate: '2026-12-01',
+      paymentPeriod: 'December 2026',
+      amountPaise: 3870000,
+      paymentMethod: 'bank-transfer',
+      status: 'paid',
+      referenceNumber: '2078882324',
+      description: null,
+      notes: null,
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+      details: [
+        { fieldKey: 'tdsRate', fieldValue: '10' },
+        { fieldKey: 'monthlyRent', fieldValue: '43000.00' },
+        { fieldKey: 'billingPeriod', fieldValue: 'monthly' },
+        { fieldKey: 'billingMonths', fieldValue: '1' },
+        { fieldKey: 'grossRent', fieldValue: '43000.00' },
+        { fieldKey: 'tdsAmount', fieldValue: '4300.00' },
+      ],
+      items: [],
+    }
+    const document = new FakeDocument(new FakeWindow())
+    const sheet = renderReceiptSheet(
+      document as unknown as Document,
+      buildPrintableReceipt(receipt, {
+        name: 'Asha Traders',
+        address: '',
+        phone: '',
+        email: '',
+        logo: '',
+      }),
+    ) as unknown as FakeElement
+    const text = collectText(sheet)
+
+    expect(text).toContain('Monthly Rent')
+    expect(text).toContain('TDS Deducted @ 10%')
+    expect(text).toContain('Net Amount Received')
+    expect(text).toContain('₹38,700.00')
+  })
+
+  it('shows the net amount for a legacy rent TDS receipt without billing details', () => {
+    const receipt: Receipt = {
+      id: 'r2',
+      receiptNumber: 'PN-2026-0007',
+      receiptType: 'rent',
+      customerId: null,
+      customerName: null,
+      propertyId: null,
+      propertyName: null,
+      receiptDate: '2026-12-01',
+      paymentPeriod: 'December 2026',
+      amountPaise: 3870000,
+      paymentMethod: 'bank-transfer',
+      status: 'paid',
+      referenceNumber: '2078882324',
+      description: null,
+      notes: null,
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+      details: [
+        { fieldKey: 'tdsRate', fieldValue: '10' },
+        { fieldKey: 'grossRent', fieldValue: '43000.00' },
+        { fieldKey: 'tdsAmount', fieldValue: '4300.00' },
+      ],
+      items: [],
+    }
+    const document = new FakeDocument(new FakeWindow())
+    const sheet = renderReceiptSheet(
+      document as unknown as Document,
+      buildPrintableReceipt(receipt, {
+        name: 'Asha Traders',
+        address: '',
+        phone: '',
+        email: '',
+        logo: '',
+      }),
+    ) as unknown as FakeElement
+    const text = collectText(sheet)
+
+    expect(text).toContain('Net Amount Received')
+    expect(text).toContain('₹38,700.00')
   })
 
   it('shows the customer address, mobile, and email in the receiver box', () => {
