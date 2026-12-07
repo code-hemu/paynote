@@ -193,11 +193,9 @@ export function renderReceiptSheet(
         `TDS Deducted @ ${formatTdsRate(billing.ratePercent)}%`,
         formatCurrency(billing.tdsPaise),
       )
-      appendPaymentRow(
-        'Net Amount Received',
-        formatCurrency(billing.netPaise),
-      )
     }
+
+    appendPaymentRow('Net Amount Received', formatCurrency(billing.netPaise))
   } else {
     appendPaymentRow('Amount Received', formatCurrency(printable.totalPaise))
   }
@@ -283,10 +281,9 @@ export function renderReceiptSheet(
   amount.className = 'receipt-sheet-amount'
   amount.textContent = formatCurrency(printable.totalPaise)
   const amountLabel = doc.createElement('p')
-  amountLabel.textContent =
-    printable.rentBilling && printable.rentBilling.ratePercent !== null
-      ? 'Net Amount Received'
-      : 'Total Amount Received'
+  amountLabel.textContent = printable.rentBilling
+    ? 'Net Amount Received'
+    : 'Total Amount Received'
   amountBox.append(amount, amountLabel)
   sheet.append(amountBox)
 

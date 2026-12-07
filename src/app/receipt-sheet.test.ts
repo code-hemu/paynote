@@ -138,6 +138,7 @@ describe('receipt sheet', () => {
     expect(text).toContain('Billing Period')
     expect(text).toContain('Quarterly (3 months)')
     expect(text).toContain('Total Rent')
+    expect(text).toContain('Net Amount Received')
   })
 
   it('shows the customer address, mobile, and email in the receiver box', () => {
