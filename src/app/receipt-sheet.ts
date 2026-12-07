@@ -157,6 +157,9 @@ export function renderReceiptSheet(
   head.append(headRow)
   const body = doc.createElement('tbody')
   const skipLabels = new Set<string>()
+  const isRent =
+    printable.receiptType === 'rent' ||
+    printable.category.trim().toLowerCase() === 'rent'
 
   function appendPaymentRow(label: string, value: string) {
     if (!value) {
@@ -194,16 +197,17 @@ export function renderReceiptSheet(
         formatCurrency(billing.tdsPaise),
       )
     }
-
-    appendPaymentRow('Net Amount Received', formatCurrency(billing.netPaise))
-  } else {
+  } else if (!isRent) {
     appendPaymentRow('Amount Received', formatCurrency(printable.totalPaise))
   }
 
   appendPaymentRow('Amount in Words', printable.amountWords)
-  appendPaymentRow('Category', printable.category)
 
-  if (printable.propertyName) {
+  if (!isRent) {
+    appendPaymentRow('Category', printable.category)
+  }
+
+  if (printable.propertyName && !isRent) {
     appendPaymentRow('Property', propertyLabel(printable))
   }
 

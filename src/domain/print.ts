@@ -30,6 +30,7 @@ export interface PrintableReceipt {
   receiptNumber: string
   receiptDate: string
   status: string
+  receiptType?: string
   category: string
   customerName: string
   customerPhone: string
@@ -98,6 +99,7 @@ export function buildPrintableReceipt(
     receiptNumber: receipt.receiptNumber,
     receiptDate: receipt.receiptDate,
     status: RECEIPT_STATUS_LABELS[receipt.status],
+    receiptType: receipt.receiptType,
     category: category?.label ?? receipt.receiptType,
     customerName: receipt.customerName ?? '',
     customerPhone: customer?.phone ?? '',

@@ -59,6 +59,16 @@ function findByClass(root: FakeElement, name: string): FakeElement | null {
   return null
 }
 
+function paymentTable(sheet: FakeElement): FakeElement {
+  const table = findByClass(sheet, 'receipt-sheet-table')
+
+  if (!table) {
+    throw new Error('Payment details table not found')
+  }
+
+  return table
+}
+
 describe('receipt sheet', () => {
   it('places the QR beside the authorised signatory', () => {
     const document = new FakeDocument(new FakeWindow())
@@ -88,12 +98,13 @@ describe('receipt sheet', () => {
     expect(collectText(sheet)).toContain('Authorised Signatory')
   })
 
-  it('shows the monthly rent, TDS deduction, and net amount received', () => {
+  it('shows monthly rent and TDS without net, category, or property rows', () => {
     const document = new FakeDocument(new FakeWindow())
     const sheet = renderReceiptSheet(
       document as unknown as Document,
       {
         ...printable(),
+        propertyName: 'Main Shop',
         subtotalPaise: 3870000,
         totalPaise: 3870000,
         rentBilling: {
@@ -107,11 +118,14 @@ describe('receipt sheet', () => {
         },
       },
     ) as unknown as FakeElement
-    const text = collectText(sheet)
+    const tableText = collectText(paymentTable(sheet))
 
-    expect(text).toContain('Monthly Rent')
-    expect(text).toContain('TDS Deducted @ 10%')
-    expect(text).toContain('Net Amount Received')
+    expect(tableText).toContain('Monthly Rent')
+    expect(tableText).toContain('TDS Deducted @ 10%')
+    expect(tableText).not.toContain('Net Amount Received')
+    expect(tableText).not.toContain('Category')
+    expect(tableText).not.toContain('Property')
+    expect(collectText(sheet)).toContain('Net Amount Received')
   })
 
   it('shows the billing period and total rent for multi-month receipts', () => {
@@ -120,6 +134,7 @@ describe('receipt sheet', () => {
       document as unknown as Document,
       {
         ...printable(),
+        propertyName: 'Main Shop',
         subtotalPaise: 3000000,
         totalPaise: 3000000,
         rentBilling: {
@@ -133,13 +148,15 @@ describe('receipt sheet', () => {
         },
       },
     ) as unknown as FakeElement
-    const text = collectText(sheet)
+    const tableText = collectText(paymentTable(sheet))
 
-    expect(text).toContain('Monthly Rent')
-    expect(text).toContain('Billing Period')
-    expect(text).toContain('Quarterly (3 months)')
-    expect(text).toContain('Total Rent')
-    expect(text).toContain('Net Amount Received')
+    expect(tableText).toContain('Monthly Rent')
+    expect(tableText).toContain('Billing Period')
+    expect(tableText).toContain('Quarterly (3 months)')
+    expect(tableText).toContain('Total Rent')
+    expect(tableText).not.toContain('Net Amount Received')
+    expect(tableText).not.toContain('Category')
+    expect(tableText).not.toContain('Property')
   })
 
   it('shows the net amount for a stored rent TDS receipt', () => {
@@ -150,7 +167,7 @@ describe('receipt sheet', () => {
       customerId: null,
       customerName: null,
       propertyId: null,
-      propertyName: null,
+      propertyName: 'Main Shop',
       receiptDate: '2026-12-01',
       paymentPeriod: 'December 2026',
       amountPaise: 3870000,
@@ -182,15 +199,17 @@ describe('receipt sheet', () => {
         logo: '',
       }),
     ) as unknown as FakeElement
-    const text = collectText(sheet)
+    const tableText = collectText(paymentTable(sheet))
 
-    expect(text).toContain('Monthly Rent')
-    expect(text).toContain('TDS Deducted @ 10%')
-    expect(text).toContain('Net Amount Received')
-    expect(text).toContain('₹38,700.00')
+    expect(tableText).toContain('Monthly Rent')
+    expect(tableText).toContain('TDS Deducted @ 10%')
+    expect(tableText).not.toContain('Net Amount Received')
+    expect(tableText).not.toContain('Category')
+    expect(tableText).not.toContain('Property')
+    expect(collectText(sheet)).toContain('₹38,700.00')
   })
 
-  it('shows the net amount for a legacy rent TDS receipt without billing details', () => {
+  it('shows no net row for a legacy rent TDS receipt without billing details', () => {
     const receipt: Receipt = {
       id: 'r2',
       receiptNumber: 'PN-2026-0007',
@@ -198,7 +217,7 @@ describe('receipt sheet', () => {
       customerId: null,
       customerName: null,
       propertyId: null,
-      propertyName: null,
+      propertyName: 'Main Shop',
       receiptDate: '2026-12-01',
       paymentPeriod: 'December 2026',
       amountPaise: 3870000,
@@ -227,10 +246,52 @@ describe('receipt sheet', () => {
         logo: '',
       }),
     ) as unknown as FakeElement
-    const text = collectText(sheet)
+    const tableText = collectText(paymentTable(sheet))
 
-    expect(text).toContain('Net Amount Received')
-    expect(text).toContain('₹38,700.00')
+    expect(tableText).not.toContain('Net Amount Received')
+    expect(tableText).not.toContain('Category')
+    expect(tableText).not.toContain('Property')
+    expect(collectText(sheet)).toContain('₹38,700.00')
+  })
+
+  it('keeps category and property rows for non-rent receipts', () => {
+    const receipt: Receipt = {
+      id: 'r3',
+      receiptNumber: 'PN-2026-0008',
+      receiptType: 'maintenance',
+      customerId: null,
+      customerName: null,
+      propertyId: null,
+      propertyName: 'Main Shop',
+      receiptDate: '2026-12-01',
+      paymentPeriod: null,
+      amountPaise: 100000,
+      paymentMethod: 'cash',
+      status: 'paid',
+      referenceNumber: null,
+      description: null,
+      notes: null,
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+      details: [],
+      items: [],
+    }
+    const document = new FakeDocument(new FakeWindow())
+    const sheet = renderReceiptSheet(
+      document as unknown as Document,
+      buildPrintableReceipt(receipt, {
+        name: 'Asha Traders',
+        address: '',
+        phone: '',
+        email: '',
+        logo: '',
+      }),
+    ) as unknown as FakeElement
+    const tableText = collectText(paymentTable(sheet))
+
+    expect(tableText).toContain('Amount Received')
+    expect(tableText).toContain('Category')
+    expect(tableText).toContain('Property')
   })
 
   it('shows the customer address, mobile, and email in the receiver box', () => {
