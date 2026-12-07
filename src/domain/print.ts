@@ -1,5 +1,10 @@
 import type { Customer, Receipt } from '../db/types.ts'
 
+import {
+  billingPeriodLabel,
+  DEFAULT_BILLING_PERIOD,
+  isBillingPeriod,
+} from './billing-period.ts'
 import { computeReceiptTotals } from './money.ts'
 import {
   findCategory,
@@ -9,6 +14,16 @@ import {
 import { RECEIPT_STATUS_LABELS } from './receipt-status.ts'
 import type { BusinessProfile } from './settings.ts'
 import { amountInWords } from './words.ts'
+
+export interface PrintableRentBilling {
+  monthlyPaise: number
+  billingPeriod: string
+  billingMonths: number
+  grossPaise: number
+  ratePercent: number | null
+  tdsPaise: number
+  netPaise: number
+}
 
 export interface PrintableReceipt {
   business: BusinessProfile
@@ -39,7 +54,17 @@ export interface PrintableReceipt {
   discountPaise: number
   totalPaise: number
   amountWords: string
+  rentBilling?: PrintableRentBilling | null
 }
+
+const INTERNAL_DETAIL_KEYS = new Set([
+  'monthlyRent',
+  'billingPeriod',
+  'billingMonths',
+  'grossRent',
+  'tdsAmount',
+  'tdsRate',
+])
 
 export function buildPrintableReceipt(
   receipt: Receipt,
@@ -55,12 +80,14 @@ export function buildPrintableReceipt(
       discountPaise: item.discountPaise,
     })),
   )
-  const details = receipt.details.map((detail) => ({
-    label:
-      category?.fields.find((field) => field.key === detail.fieldKey)?.label ??
-      humanize(detail.fieldKey),
-    value: detail.fieldValue,
-  }))
+  const details = receipt.details
+    .filter((detail) => !INTERNAL_DETAIL_KEYS.has(detail.fieldKey))
+    .map((detail) => ({
+      label:
+        category?.fields.find((field) => field.key === detail.fieldKey)?.label ??
+        humanize(detail.fieldKey),
+      value: detail.fieldValue,
+    }))
 
   if (receipt.paymentPeriod && !details.some((detail) => detail.label.toLowerCase().includes('period'))) {
     details.push({ label: 'Payment period', value: receipt.paymentPeriod })
@@ -96,6 +123,66 @@ export function buildPrintableReceipt(
     discountPaise: totals.discountPaise,
     totalPaise: receipt.amountPaise,
     amountWords: amountInWords(receipt.amountPaise),
+    rentBilling: buildRentBilling(receipt),
+  }
+}
+
+function buildRentBilling(receipt: Receipt): PrintableRentBilling | null {
+  if (receipt.receiptType !== 'rent') {
+    return null
+  }
+
+  const details = new Map(
+    receipt.details.map((detail) => [detail.fieldKey, detail.fieldValue]),
+  )
+  const hasBilling = details.has('billingMonths') || details.has('monthlyRent')
+  const hasTds = details.has('tdsRate') || details.has('tdsAmount')
+
+  if (!hasBilling && !hasTds) {
+    return null
+  }
+
+  const storedPeriod = details.get('billingPeriod') ?? ''
+  const billingPeriod = isBillingPeriod(storedPeriod)
+    ? storedPeriod
+    : DEFAULT_BILLING_PERIOD
+  const storedMonths = Number(details.get('billingMonths'))
+  const billingMonths =
+    Number.isInteger(storedMonths) && storedMonths >= 1 ? storedMonths : 1
+  const storedMonthly = Number(details.get('monthlyRent'))
+  const storedGross = Number(details.get('grossRent'))
+  const grossPaise =
+    Number.isFinite(storedGross) && storedGross > 0
+      ? Math.round(storedGross * 100)
+      : 0
+  const monthlyPaise =
+    Number.isFinite(storedMonthly) && storedMonthly > 0
+      ? Math.round(storedMonthly * 100)
+      : grossPaise > 0
+        ? Math.round(grossPaise / billingMonths)
+        : 0
+  const storedRate = Number(details.get('tdsRate'))
+  const ratePercent =
+    Number.isFinite(storedRate) && storedRate > 0 ? storedRate : null
+  const storedTds = Number(details.get('tdsAmount'))
+  const tdsPaise =
+    ratePercent !== null && Number.isFinite(storedTds)
+      ? Math.round(storedTds * 100)
+      : 0
+  const resolvedGross = grossPaise > 0 ? grossPaise : monthlyPaise * billingMonths
+
+  if (resolvedGross <= 0) {
+    return null
+  }
+
+  return {
+    monthlyPaise,
+    billingPeriod: billingPeriodLabel(billingPeriod),
+    billingMonths,
+    grossPaise: resolvedGross,
+    ratePercent,
+    tdsPaise,
+    netPaise: receipt.amountPaise,
   }
 }
 

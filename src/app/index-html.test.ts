@@ -167,6 +167,28 @@ describe('index.html shell', () => {
     }
   })
 
+  it('declares the rent billing and TDS controls', () => {
+    for (const marker of [
+      'data-receipt-amount-label',
+      'data-receipt-billing-field',
+      'data-receipt-input="billingPeriod"',
+      'data-receipt-custom-months-field',
+      'data-receipt-input="customBillingMonths"',
+      'data-receipt-subtotal-row',
+      'data-receipt-discount-row',
+      'data-receipt-gross-row',
+      'data-receipt-gross',
+      'data-receipt-total-rent-row',
+      'data-receipt-total-rent',
+      'data-receipt-tds-row',
+      'data-receipt-tds',
+      'data-receipt-tds-label',
+      'data-receipt-total-label',
+    ]) {
+      expect(indexHtml).toContain(marker)
+    }
+  })
+
   it('declares the dashboard mount points', () => {
     for (const mountPoint of mountPoints) {
       expect(indexHtml).toContain(mountPoint)

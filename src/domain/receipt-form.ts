@@ -1,3 +1,10 @@
+import {
+  billingPeriodMonths,
+  DEFAULT_BILLING_PERIOD,
+  isBillingPeriod,
+  isValidBillingMonths,
+  MAX_BILLING_MONTHS,
+} from './billing-period.ts'
 import { computeReceiptTotals, rupeesToPaise } from './money.ts'
 import {
   findCategory,
@@ -5,6 +12,12 @@ import {
   isReceiptCategory,
 } from './receipt-categories.ts'
 import { isReceiptStatus, type ReceiptStatus } from './receipt-status.ts'
+import {
+  computeTds,
+  isValidTdsRate,
+  parseTdsRate,
+  type TdsBreakdown,
+} from './tds.ts'
 
 export type ReceiptFormErrors = Record<string, string>
 
@@ -27,6 +40,8 @@ export interface ReceiptFormValues {
   notes: string
   status: string
   amount: string
+  billingPeriod: string
+  customBillingMonths: string
   details: Record<string, string>
   items: ReceiptItemFormValue[]
 }
@@ -50,6 +65,17 @@ export interface ReceiptFormInput {
     ratePaise: number
     discountPaise: number
   }>
+}
+
+export interface ReceiptFormTotals {
+  monthlyPaise: number
+  billingMonths: number
+  grossPaise: number
+  tdsRatePercent: number | null
+  tdsPaise: number
+  netPaise: number
+  tds: TdsBreakdown | null
+  usesItems: boolean
 }
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
@@ -83,6 +109,55 @@ export function itemsTotalPaise(items: ReceiptItemFormValue[]): number {
       discountPaise: rupeesToPaise(item.discount),
     })),
   ).totalPaise
+}
+
+export function hasItemContent(item: ReceiptItemFormValue): boolean {
+  return (
+    item.description.trim() !== '' ||
+    item.quantity.trim() !== '' ||
+    item.rate.trim() !== '' ||
+    item.discount.trim() !== ''
+  )
+}
+
+function rentTdsRate(values: ReceiptFormValues): number | null {
+  if (values.receiptType.trim() !== 'rent') {
+    return null
+  }
+
+  return parseTdsRate(values.details.tdsRate)
+}
+
+export function computeFormTotals(
+  values: ReceiptFormValues,
+): ReceiptFormTotals {
+  const items = values.items.filter(hasItemContent)
+  const usesItems = items.length > 0
+  const monthlyPaise = usesItems
+    ? itemsTotalPaise(items)
+    : parsePositiveAmount(values.amount) || 0
+  const rentMode = values.receiptType.trim() === 'rent' && !usesItems
+  const period = isBillingPeriod(values.billingPeriod)
+    ? values.billingPeriod
+    : DEFAULT_BILLING_PERIOD
+  const billingMonths = rentMode
+    ? billingPeriodMonths(period, values.customBillingMonths)
+    : 1
+  const grossPaise = monthlyPaise * billingMonths
+  const rate = rentTdsRate(values)
+  const tdsApplies = rentMode && rate !== null && isValidTdsRate(rate)
+  const tds = tdsApplies ? computeTds(grossPaise, rate) : null
+
+  return {
+    monthlyPaise,
+    billingMonths,
+    grossPaise,
+    tdsRatePercent: tds ? tds.ratePercent : null,
+    tdsPaise: tds ? tds.tdsPaise : 0,
+    netPaise: tds ? tds.netPaise : grossPaise,
+    tds,
+    usesItems,
+  }
 }
 
 export function validateReceiptForm(
@@ -151,7 +226,49 @@ export function validateReceiptForm(
     }
   }
 
-  let hasItemContent = false
+  const tdsRate = rentTdsRate(values)
+  const hasItems = values.items.some(hasItemContent)
+
+  if (tdsRate !== null) {
+    if (!isValidTdsRate(tdsRate)) {
+      errors['detail.tdsRate'] =
+        'TDS rate must be greater than 0 and at most 100.'
+    } else if (hasItems) {
+      errors['detail.tdsRate'] = 'TDS cannot be combined with line items.'
+    } else {
+      const gross = parsePositiveAmount(values.amount)
+
+      if (!Number.isFinite(gross) || gross <= 0) {
+        errors.amount = 'Enter a valid rent amount before applying TDS.'
+      }
+    }
+  }
+
+  if (values.receiptType.trim() === 'rent' && !hasItems) {
+    const periodValue =
+      values.billingPeriod.trim() === ''
+        ? DEFAULT_BILLING_PERIOD
+        : values.billingPeriod
+
+    if (!isBillingPeriod(periodValue)) {
+      errors.billingPeriod = 'Choose a valid billing period.'
+    } else if (
+      periodValue === 'custom' &&
+      !isValidBillingMonths(values.customBillingMonths)
+    ) {
+      errors.customBillingMonths = `Enter a whole number of months between 1 and ${MAX_BILLING_MONTHS}.`
+    }
+
+    const monthly = parsePositiveAmount(values.amount)
+    const gross =
+      monthly * billingPeriodMonths(periodValue, values.customBillingMonths)
+
+    if (Number.isFinite(gross) && gross > Number.MAX_SAFE_INTEGER / 2) {
+      errors.amount = 'Amount is too large.'
+    }
+  }
+
+  let hasAnyItemContent = false
 
   values.items.forEach((item, index) => {
     const prefix = `item.${index}`
@@ -165,7 +282,7 @@ export function validateReceiptForm(
       return
     }
 
-    hasItemContent = true
+    hasAnyItemContent = true
 
     if (item.description.trim() === '') {
       errors[`${prefix}.description`] = 'Describe this line item.'
@@ -200,7 +317,7 @@ export function validateReceiptForm(
     }
   })
 
-  if (hasItemContent && totalPaise === 0 && values.status !== 'draft') {
+  if (hasAnyItemContent && totalPaise === 0 && values.status !== 'draft') {
     errors.amount = 'Line items must add up to more than zero.'
   }
 
@@ -226,6 +343,46 @@ export function buildReceiptInput(
     details.push({ fieldKey: 'period', fieldValue: values.paymentPeriod.trim() })
   }
 
+  const totals = computeFormTotals(values)
+  let amountPaise = totalPaise
+
+  if (totals.tds) {
+    amountPaise = totals.tds.netPaise
+  }
+
+  const rentMode = values.receiptType.trim() === 'rent' && !totals.usesItems
+
+  if (rentMode && (totals.billingMonths > 1 || totals.tds)) {
+    const periodValue = isBillingPeriod(values.billingPeriod)
+      ? values.billingPeriod
+      : DEFAULT_BILLING_PERIOD
+    const billingDetails = [
+      {
+        fieldKey: 'monthlyRent',
+        fieldValue: (totals.monthlyPaise / 100).toFixed(2),
+      },
+      { fieldKey: 'billingPeriod', fieldValue: periodValue },
+      { fieldKey: 'billingMonths', fieldValue: String(totals.billingMonths) },
+      {
+        fieldKey: 'grossRent',
+        fieldValue: (totals.grossPaise / 100).toFixed(2),
+      },
+    ]
+
+    if (totals.tds) {
+      billingDetails.push({
+        fieldKey: 'tdsAmount',
+        fieldValue: (totals.tds.tdsPaise / 100).toFixed(2),
+      })
+    }
+
+    for (const detail of billingDetails) {
+      if (!details.some((existing) => existing.fieldKey === detail.fieldKey)) {
+        details.push(detail)
+      }
+    }
+  }
+
   const items = values.items
     .filter(
       (item) =>
@@ -246,7 +403,7 @@ export function buildReceiptInput(
     propertyId: values.propertyId.trim() || null,
     receiptDate: values.receiptDate.trim(),
     paymentPeriod: values.paymentPeriod.trim() || null,
-    amountPaise: totalPaise,
+    amountPaise,
     paymentMethod: values.paymentMethod.trim(),
     referenceNumber: values.referenceNumber.trim() || null,
     description: values.description.trim() || null,

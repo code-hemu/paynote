@@ -6,6 +6,7 @@ import type {
   Receipt,
   ReceiptInput,
 } from '../db/types.ts'
+import { billingPeriodLabel } from '../domain/billing-period.ts'
 import { buildPrintableReceipt, type PrintableReceipt } from '../domain/print.ts'
 import {
   findCategory,
@@ -42,6 +43,14 @@ import {
   statusVariant,
   type ReceiptListController,
 } from './receipts.ts'
+
+const DETAIL_LABELS: Record<string, string> = {
+  monthlyRent: 'Monthly rent',
+  billingPeriod: 'Billing period',
+  billingMonths: 'Billing months',
+  grossRent: 'Total rent',
+  tdsAmount: 'TDS deducted',
+}
 
 export interface ReceiptPageDeps {
   list?: typeof receiptService.listReceipts
@@ -354,6 +363,7 @@ export function createReceiptPage(
     for (const detail of receipt.details) {
       const label =
         category?.fields.find((field) => field.key === detail.fieldKey)?.label ??
+        DETAIL_LABELS[detail.fieldKey] ??
         formatLabel(detail.fieldKey)
 
       const row = doc.createElement('div')
@@ -361,7 +371,10 @@ export function createReceiptPage(
       const term = doc.createElement('dt')
       term.textContent = label
       const description = doc.createElement('dd')
-      description.textContent = detail.fieldValue
+      description.textContent =
+        detail.fieldKey === 'billingPeriod'
+          ? billingPeriodLabel(detail.fieldValue)
+          : detail.fieldValue
       row.append(term, description)
       elements.detailFields.append(row)
     }

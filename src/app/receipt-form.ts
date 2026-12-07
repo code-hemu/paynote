@@ -6,12 +6,17 @@ import type {
   Receipt,
 } from '../db/types.ts'
 import {
+  DEFAULT_BILLING_PERIOD,
+  isBillingPeriod,
+} from '../domain/billing-period.ts'
+import {
   findCategory,
   paymentReferenceLabel,
 } from '../domain/receipt-categories.ts'
 import {
   buildReceiptInput,
-  itemsTotalPaise,
+  computeFormTotals,
+  hasItemContent,
   parsePositiveAmount,
   validateReceiptForm,
   type ReceiptFormValues,
@@ -22,6 +27,7 @@ import {
   RECEIPT_STATUS_LABELS,
   type ReceiptStatus,
 } from '../domain/receipt-status.ts'
+import { formatTdsRate } from '../domain/tds.ts'
 import { amountInWords } from '../domain/words.ts'
 import type { CustomerLoader } from '../services/customers.ts'
 import type { PropertyLoader } from '../services/properties.ts'
@@ -96,10 +102,25 @@ interface FormElements {
   details: HTMLElement
   items: HTMLElement
   addItem: HTMLButtonElement
+  amountLabel: HTMLElement | null
+  billingField: HTMLElement | null
+  billingPeriod: HTMLSelectElement | null
+  customMonthsField: HTMLElement | null
+  customBillingMonths: HTMLInputElement | null
   subtotal: HTMLElement | null
   discount: HTMLElement | null
   total: HTMLElement | null
+  totalLabel: HTMLElement | null
   words: HTMLElement | null
+  subtotalRow: HTMLElement | null
+  discountRow: HTMLElement | null
+  grossRow: HTMLElement | null
+  gross: HTMLElement | null
+  totalRentRow: HTMLElement | null
+  totalRent: HTMLElement | null
+  tdsRow: HTMLElement | null
+  tds: HTMLElement | null
+  tdsLabel: HTMLElement | null
   draftStatus: HTMLElement | null
   notice: HTMLElement | null
   customerNew: HTMLButtonElement | null
@@ -136,10 +157,31 @@ function queryElements(doc: Document): FormElements {
     details: doc.querySelector<HTMLElement>('[data-receipt-details]')!,
     items: doc.querySelector<HTMLElement>('[data-receipt-items]')!,
     addItem: doc.querySelector<HTMLButtonElement>('[data-receipt-add-item]')!,
+    amountLabel: doc.querySelector<HTMLElement>('[data-receipt-amount-label]'),
+    billingField: doc.querySelector<HTMLElement>('[data-receipt-billing-field]'),
+    billingPeriod: doc.querySelector<HTMLSelectElement>(
+      '[data-receipt-input="billingPeriod"]',
+    ),
+    customMonthsField: doc.querySelector<HTMLElement>(
+      '[data-receipt-custom-months-field]',
+    ),
+    customBillingMonths: doc.querySelector<HTMLInputElement>(
+      '[data-receipt-input="customBillingMonths"]',
+    ),
     subtotal: doc.querySelector<HTMLElement>('[data-receipt-subtotal]'),
     discount: doc.querySelector<HTMLElement>('[data-receipt-discount]'),
     total: doc.querySelector<HTMLElement>('[data-receipt-total]'),
+    totalLabel: doc.querySelector<HTMLElement>('[data-receipt-total-label]'),
     words: doc.querySelector<HTMLElement>('[data-receipt-words]'),
+    subtotalRow: doc.querySelector<HTMLElement>('[data-receipt-subtotal-row]'),
+    discountRow: doc.querySelector<HTMLElement>('[data-receipt-discount-row]'),
+    grossRow: doc.querySelector<HTMLElement>('[data-receipt-gross-row]'),
+    gross: doc.querySelector<HTMLElement>('[data-receipt-gross]'),
+    totalRentRow: doc.querySelector<HTMLElement>('[data-receipt-total-rent-row]'),
+    totalRent: doc.querySelector<HTMLElement>('[data-receipt-total-rent]'),
+    tdsRow: doc.querySelector<HTMLElement>('[data-receipt-tds-row]'),
+    tds: doc.querySelector<HTMLElement>('[data-receipt-tds]'),
+    tdsLabel: doc.querySelector<HTMLElement>('[data-receipt-tds-label]'),
     draftStatus: doc.querySelector<HTMLElement>('[data-receipt-draft-status]'),
     notice: doc.querySelector<HTMLElement>('[data-receipt-form-notice]'),
     customerNew: doc.querySelector<HTMLButtonElement>('[data-receipt-customer-new]'),
@@ -321,6 +363,15 @@ export function createReceiptForm(
       error.dataset.receiptDetailError = field.key
       error.hidden = true
 
+      input.addEventListener('input', () => {
+        markDirty()
+        updateTotals()
+      })
+      input.addEventListener('change', () => {
+        markDirty()
+        updateTotals()
+      })
+
       label.append(labelText, input, error)
       elements.details.append(label)
     }
@@ -459,53 +510,39 @@ export function createReceiptForm(
   }
 
   function currentTotal(): number {
-    const items = readItems().filter(
-      (item) =>
-        item.description.trim() !== '' ||
-        item.quantity.trim() !== '' ||
-        item.rate.trim() !== '' ||
-        item.discount.trim() !== '',
-    )
-
-    if (items.length > 0) {
-      return itemsTotalPaise(items)
-    }
-
-    return parsePositiveAmount(elements.amount.value) || 0
+    return computeFormTotals(readValues()).netPaise
   }
 
   function updateTotals() {
-    const items = readItems().filter(
-      (item) =>
-        item.description.trim() !== '' ||
-        item.quantity.trim() !== '' ||
-        item.rate.trim() !== '' ||
-        item.discount.trim() !== '',
-    )
-    const usingItems = items.length > 0
-    const total = usingItems ? itemsTotalPaise(items) : parsePositiveAmount(elements.amount.value) || 0
+    const values = readValues()
+    const totals = computeFormTotals(values)
+    const tdsActive = totals.tdsRatePercent !== null
+    const rentMode = values.receiptType.trim() === 'rent' && !totals.usesItems
+    const billingActive = rentMode && totals.billingMonths > 1
+    const billingPeriodValue = isBillingPeriod(values.billingPeriod)
+      ? values.billingPeriod
+      : DEFAULT_BILLING_PERIOD
 
-    if (usingItems) {
-      elements.amount.value = (total / 100).toFixed(2)
+    if (totals.usesItems) {
+      elements.amount.value = (totals.grossPaise / 100).toFixed(2)
       elements.amount.readOnly = true
     } else {
       elements.amount.readOnly = false
     }
 
-    const computed = usingItems
-      ? items.reduce(
-          (totals, item) => {
+    const computed = totals.usesItems
+      ? values.items.filter(hasItemContent).reduce(
+          (accumulator, item) => {
             const quantity = Number(item.quantity) || 0
             const rate = parsePositiveAmount(item.rate) || 0
             const discount = parsePositiveAmount(item.discount) || 0
-            const gross = Math.round(quantity * rate)
-            totals.subtotal += gross
-            totals.discount += discount
-            return totals
+            accumulator.subtotal += Math.round(quantity * rate)
+            accumulator.discount += discount
+            return accumulator
           },
           { subtotal: 0, discount: 0 },
         )
-      : { subtotal: total, discount: 0 }
+      : { subtotal: totals.grossPaise, discount: 0 }
 
     if (elements.subtotal) {
       elements.subtotal.textContent = formatCurrency(computed.subtotal)
@@ -516,11 +553,71 @@ export function createReceiptForm(
     }
 
     if (elements.total) {
-      elements.total.textContent = formatCurrency(total)
+      elements.total.textContent = formatCurrency(totals.netPaise)
     }
 
     if (elements.words) {
-      elements.words.textContent = amountInWords(total)
+      elements.words.textContent = amountInWords(totals.netPaise)
+    }
+
+    if (elements.subtotalRow) {
+      elements.subtotalRow.hidden = tdsActive || rentMode
+    }
+
+    if (elements.discountRow) {
+      elements.discountRow.hidden = tdsActive || rentMode
+    }
+
+    if (elements.grossRow) {
+      elements.grossRow.hidden = !(rentMode && (billingActive || tdsActive))
+    }
+
+    if (elements.gross) {
+      elements.gross.textContent = formatCurrency(totals.monthlyPaise)
+    }
+
+    if (elements.totalRentRow) {
+      elements.totalRentRow.hidden = !billingActive
+    }
+
+    if (elements.totalRent) {
+      elements.totalRent.textContent = formatCurrency(totals.grossPaise)
+    }
+
+    if (elements.tdsRow) {
+      elements.tdsRow.hidden = !tdsActive
+    }
+
+    if (elements.tds) {
+      elements.tds.textContent = formatCurrency(totals.tdsPaise)
+    }
+
+    if (elements.tdsLabel) {
+      elements.tdsLabel.textContent =
+        totals.tdsRatePercent !== null
+          ? `TDS deducted @ ${formatTdsRate(totals.tdsRatePercent)}%`
+          : 'TDS deducted'
+    }
+
+    if (elements.totalLabel) {
+      elements.totalLabel.textContent = tdsActive
+        ? 'Net amount received'
+        : billingActive
+          ? 'Total rent'
+          : 'Total'
+    }
+
+    if (elements.amountLabel) {
+      elements.amountLabel.textContent = rentMode ? 'Monthly rent' : 'Amount'
+    }
+
+    if (elements.billingField) {
+      elements.billingField.hidden = !rentMode
+    }
+
+    if (elements.customMonthsField) {
+      elements.customMonthsField.hidden =
+        !rentMode || billingPeriodValue !== 'custom'
     }
   }
 
@@ -589,6 +686,8 @@ export function createReceiptForm(
       notes: '',
       status: 'issued',
       amount: '',
+      billingPeriod: DEFAULT_BILLING_PERIOD,
+      customBillingMonths: '',
     })
     statusOptions()
     renderCategoryFields()
@@ -614,6 +713,8 @@ export function createReceiptForm(
       notes: values.notes ?? '',
       status: values.status ?? 'issued',
       amount: values.amount ?? '',
+      billingPeriod: values.billingPeriod ?? DEFAULT_BILLING_PERIOD,
+      customBillingMonths: values.customBillingMonths ?? '',
     })
 
     if (values.receiptType) {
@@ -671,6 +772,50 @@ export function createReceiptForm(
     focusFirstField(doc, 'receiptType', 'receipt')
   }
 
+  function receiptFormAmount(receipt: Receipt): string {
+    const details = Object.fromEntries(
+      receipt.details.map((detail) => [detail.fieldKey, detail.fieldValue]),
+    )
+    const monthly = Number(details.monthlyRent)
+
+    if (Number.isFinite(monthly) && monthly > 0) {
+      return monthly.toFixed(2)
+    }
+
+    const gross = Number(details.grossRent)
+
+    if (Number.isFinite(gross) && gross > 0) {
+      return gross.toFixed(2)
+    }
+
+    const tds = Number(details.tdsAmount)
+
+    if (Number.isFinite(tds) && tds > 0) {
+      return ((receipt.amountPaise + Math.round(tds * 100)) / 100).toFixed(2)
+    }
+
+    return (receipt.amountPaise / 100).toFixed(2)
+  }
+
+  function receiptBillingValues(receipt: Receipt): {
+    billingPeriod: string
+    customBillingMonths: string
+  } {
+    const details = Object.fromEntries(
+      receipt.details.map((detail) => [detail.fieldKey, detail.fieldValue]),
+    )
+    const storedPeriod = details.billingPeriod ?? ''
+    const period = isBillingPeriod(storedPeriod)
+      ? storedPeriod
+      : DEFAULT_BILLING_PERIOD
+
+    return {
+      billingPeriod: period,
+      customBillingMonths:
+        period === 'custom' ? (details.billingMonths ?? '') : '',
+    }
+  }
+
   function openEdit(receipt: Receipt) {
     open = true
     resetForm()
@@ -692,7 +837,8 @@ export function createReceiptForm(
       description: receipt.description ?? '',
       notes: receipt.notes ?? '',
       status: receipt.status,
-      amount: (receipt.amountPaise / 100).toFixed(2),
+      amount: receiptFormAmount(receipt),
+      ...receiptBillingValues(receipt),
       details: Object.fromEntries(
         receipt.details.map((detail) => [detail.fieldKey, detail.fieldValue]),
       ),
@@ -730,7 +876,8 @@ export function createReceiptForm(
       description: receipt.description ?? '',
       notes: receipt.notes ?? '',
       status: 'draft',
-      amount: (receipt.amountPaise / 100).toFixed(2),
+      amount: receiptFormAmount(receipt),
+      ...receiptBillingValues(receipt),
       details: Object.fromEntries(
         receipt.details.map((detail) => [detail.fieldKey, detail.fieldValue]),
       ),
@@ -760,6 +907,8 @@ export function createReceiptForm(
       notes: values.notes ?? '',
       status: values.status ?? '',
       amount: values.amount ?? '',
+      billingPeriod: values.billingPeriod ?? '',
+      customBillingMonths: values.customBillingMonths ?? '',
       details: readDetails(),
       items: readItems(),
     }
@@ -854,6 +1003,7 @@ export function createReceiptForm(
     const values = readDetails()
     renderCategoryFields(values)
     markDirty()
+    updateTotals()
   }
 
   function handleFieldChange() {

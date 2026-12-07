@@ -2,6 +2,7 @@ import { describe, expect, it } from '@guchho/test'
 
 import {
   buildReceiptInput,
+  computeFormTotals,
   itemsTotalPaise,
   parsePositiveAmount,
   validateReceiptForm,
@@ -9,7 +10,7 @@ import {
 } from './receipt-form.ts'
 
 function makeValues(overrides: Partial<ReceiptFormValues> = {}): ReceiptFormValues {
-  return {
+  const values: ReceiptFormValues = {
     receiptType: 'rent',
     customerId: '',
     propertyId: '',
@@ -21,10 +22,13 @@ function makeValues(overrides: Partial<ReceiptFormValues> = {}): ReceiptFormValu
     notes: '',
     status: 'issued',
     amount: '1250.50',
+    billingPeriod: 'monthly',
+    customBillingMonths: '',
     details: {},
     items: [],
-    ...overrides,
   }
+
+  return Object.assign(values, overrides)
 }
 
 describe('receipt form domain', () => {
@@ -167,5 +171,202 @@ describe('receipt form domain', () => {
     expect(
       buildReceiptInput(makeValues({ status: 'unknown' }), 100).status,
     ).toBe('issued')
+  })
+
+  it('computes rent TDS from the gross amount', () => {
+    const totals = computeFormTotals(
+      makeValues({ amount: '43000', details: { tdsRate: '10' } }),
+    )
+
+    expect(totals).toMatchObject({
+      monthlyPaise: 4300000,
+      billingMonths: 1,
+      grossPaise: 4300000,
+      tdsRatePercent: 10,
+      tdsPaise: 430000,
+      netPaise: 3870000,
+      usesItems: false,
+    })
+  })
+
+  it('multiplies the monthly rent by the billing period', () => {
+    const quarterly = computeFormTotals(
+      makeValues({ amount: '10000', billingPeriod: 'quarterly' }),
+    )
+    expect(quarterly).toMatchObject({
+      monthlyPaise: 1000000,
+      billingMonths: 3,
+      grossPaise: 3000000,
+      netPaise: 3000000,
+    })
+
+    const halfYearly = computeFormTotals(
+      makeValues({ amount: '10000', billingPeriod: 'half-yearly' }),
+    )
+    expect(halfYearly.grossPaise).toBe(6000000)
+
+    const yearly = computeFormTotals(
+      makeValues({ amount: '10000', billingPeriod: 'yearly' }),
+    )
+    expect(yearly.grossPaise).toBe(12000000)
+
+    const custom = computeFormTotals(
+      makeValues({
+        amount: '10000',
+        billingPeriod: 'custom',
+        customBillingMonths: '4',
+      }),
+    )
+    expect(custom).toMatchObject({ billingMonths: 4, grossPaise: 4000000 })
+  })
+
+  it('applies TDS to the total rent across the billing period', () => {
+    const totals = computeFormTotals(
+      makeValues({
+        amount: '10000',
+        billingPeriod: 'quarterly',
+        details: { tdsRate: '10' },
+      }),
+    )
+
+    expect(totals).toMatchObject({
+      monthlyPaise: 1000000,
+      billingMonths: 3,
+      grossPaise: 3000000,
+      tdsPaise: 300000,
+      netPaise: 2700000,
+    })
+  })
+
+  it('ignores billing periods when line items are present', () => {
+    const totals = computeFormTotals(
+      makeValues({
+        amount: '10000',
+        billingPeriod: 'yearly',
+        items: [
+          { description: 'Rent', quantity: '1', rate: '10000', discount: '' },
+        ],
+      }),
+    )
+
+    expect(totals).toMatchObject({ billingMonths: 1, grossPaise: 1000000 })
+  })
+
+  it('validates a custom billing period', () => {
+    const invalid = validateReceiptForm(
+      makeValues({
+        amount: '10000',
+        billingPeriod: 'custom',
+        customBillingMonths: '0',
+      }),
+      1000000,
+    )
+    expect(invalid.customBillingMonths).toBe(
+      'Enter a whole number of months between 1 and 1200.',
+    )
+
+    const valid = validateReceiptForm(
+      makeValues({
+        amount: '10000',
+        billingPeriod: 'custom',
+        customBillingMonths: '4',
+      }),
+      4000000,
+    )
+    expect(valid.customBillingMonths).toBeUndefined()
+  })
+
+  it('ignores TDS when line items are present', () => {
+    const totals = computeFormTotals(
+      makeValues({
+        amount: '43000',
+        details: { tdsRate: '10' },
+        items: [{ description: 'Rent', quantity: '1', rate: '43000', discount: '' }],
+      }),
+    )
+
+    expect(totals.usesItems).toBe(true)
+    expect(totals.tdsRatePercent).toBeNull()
+    expect(totals.netPaise).toBe(4300000)
+  })
+
+  it('validates the TDS rate and rent amount', () => {
+    const invalidRate = validateReceiptForm(
+      makeValues({ amount: '43000', details: { tdsRate: '150' } }),
+      4300000,
+    )
+    expect(invalidRate['detail.tdsRate']).toBe(
+      'TDS rate must be greater than 0 and at most 100.',
+    )
+
+    const missingAmount = validateReceiptForm(
+      makeValues({ amount: '', details: { tdsRate: '10' } }),
+      0,
+    )
+    expect(missingAmount.amount).toBe(
+      'Enter a valid rent amount before applying TDS.',
+    )
+
+    const withItems = validateReceiptForm(
+      makeValues({
+        amount: '43000',
+        details: { tdsRate: '10' },
+        items: [{ description: 'Rent', quantity: '1', rate: '43000', discount: '' }],
+      }),
+      4300000,
+    )
+    expect(withItems['detail.tdsRate']).toBe(
+      'TDS cannot be combined with line items.',
+    )
+  })
+
+  it('stores the net amount and the TDS breakdown when building input', () => {
+    const input = buildReceiptInput(
+      makeValues({ amount: '43000', details: { tdsRate: '10' } }),
+      3870000,
+    )
+
+    expect(input.amountPaise).toBe(3870000)
+    expect(input.details).toEqual([
+      { fieldKey: 'tdsRate', fieldValue: '10' },
+      { fieldKey: 'monthlyRent', fieldValue: '43000.00' },
+      { fieldKey: 'billingPeriod', fieldValue: 'monthly' },
+      { fieldKey: 'billingMonths', fieldValue: '1' },
+      { fieldKey: 'grossRent', fieldValue: '43000.00' },
+      { fieldKey: 'tdsAmount', fieldValue: '4300.00' },
+    ])
+  })
+
+  it('stores the billing breakdown when the period spans months', () => {
+    const input = buildReceiptInput(
+      makeValues({ amount: '10000', billingPeriod: 'quarterly' }),
+      3000000,
+    )
+
+    expect(input.amountPaise).toBe(3000000)
+    expect(input.details).toEqual([
+      { fieldKey: 'monthlyRent', fieldValue: '10000.00' },
+      { fieldKey: 'billingPeriod', fieldValue: 'quarterly' },
+      { fieldKey: 'billingMonths', fieldValue: '3' },
+      { fieldKey: 'grossRent', fieldValue: '30000.00' },
+    ])
+  })
+
+  it('does not store billing details for monthly rent or other categories', () => {
+    const monthly = buildReceiptInput(
+      makeValues({ amount: '10000', billingPeriod: 'monthly' }),
+      1000000,
+    )
+    expect(monthly.details).toEqual([])
+
+    const other = buildReceiptInput(
+      makeValues({
+        receiptType: 'maintenance',
+        amount: '10000',
+        billingPeriod: 'yearly',
+      }),
+      1000000,
+    )
+    expect(other.details).toEqual([])
   })
 })

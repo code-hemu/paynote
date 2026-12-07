@@ -849,7 +849,7 @@
                     <span class="field-error" data-receipt-field-error="paymentMethod" hidden></span>
                   </label>
                   <label class="field">
-                    <span class="field-label">Amount <span class="required">*</span></span>
+                    <span class="field-label"><span data-receipt-amount-label>Amount</span> <span class="required">*</span></span>
                     <input
                       class="input"
                       type="number"
@@ -861,6 +861,31 @@
                       data-receipt-input="amount"
                     />
                     <span class="field-error" data-receipt-field-error="amount" hidden></span>
+                  </label>
+                  <label class="field" data-receipt-billing-field>
+                    <span class="field-label">Billing period</span>
+                    <select class="input" name="billingPeriod" data-receipt-input="billingPeriod">
+                      <option value="monthly">Monthly</option>
+                      <option value="quarterly">Quarterly (3 months)</option>
+                      <option value="half-yearly">Half-Yearly (6 months)</option>
+                      <option value="yearly">Yearly (12 months)</option>
+                      <option value="custom">Custom Period</option>
+                    </select>
+                    <span class="field-error" data-receipt-field-error="billingPeriod" hidden></span>
+                  </label>
+                  <label class="field" data-receipt-custom-months-field hidden>
+                    <span class="field-label">Number of months</span>
+                    <input
+                      class="input"
+                      type="number"
+                      min="1"
+                      step="1"
+                      name="customBillingMonths"
+                      inputmode="numeric"
+                      placeholder="e.g. 2"
+                      data-receipt-input="customBillingMonths"
+                    />
+                    <span class="field-error" data-receipt-field-error="customBillingMonths" hidden></span>
                   </label>
                   <label class="field">
                     <span class="field-label" data-receipt-reference-label>Reference number</span>
@@ -911,20 +936,32 @@
                     </button>
                   </div>
                   <p class="field-hint">
-                    Optional. When items are present, the receipt total is calculated from them and the amount field is locked.
+                    Optional. When items are present, the receipt total is calculated from them and the amount field is locked. TDS applies only to rent receipts without line items.
                   </p>
                   <div class="line-items" data-receipt-items></div>
                   <dl class="totals-list">
-                    <div class="info-row">
+                    <div class="info-row" data-receipt-subtotal-row>
                       <dt>Subtotal</dt>
                       <dd data-receipt-subtotal>₹0.00</dd>
                     </div>
-                    <div class="info-row">
+                    <div class="info-row" data-receipt-discount-row>
                       <dt>Discount</dt>
                       <dd data-receipt-discount>₹0.00</dd>
                     </div>
+                    <div class="info-row" data-receipt-gross-row hidden>
+                      <dt>Monthly rent</dt>
+                      <dd data-receipt-gross>₹0.00</dd>
+                    </div>
+                    <div class="info-row" data-receipt-total-rent-row hidden>
+                      <dt>Total rent</dt>
+                      <dd data-receipt-total-rent>₹0.00</dd>
+                    </div>
+                    <div class="info-row" data-receipt-tds-row hidden>
+                      <dt data-receipt-tds-label>TDS deducted</dt>
+                      <dd data-receipt-tds>₹0.00</dd>
+                    </div>
                     <div class="info-row totals-row">
-                      <dt>Total</dt>
+                      <dt data-receipt-total-label>Total</dt>
                       <dd data-receipt-total>₹0.00</dd>
                     </div>
                     <div class="info-row">

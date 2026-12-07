@@ -62,6 +62,13 @@ export const RECEIPT_CATEGORIES: readonly ReceiptCategory[] = [
         label: 'Due date',
         type: 'date',
       },
+      {
+        key: 'tdsRate',
+        label: 'TDS rate (%)',
+        type: 'number',
+        placeholder: 'e.g. 10',
+        maxLength: 6,
+      },
     ],
   },
   {

@@ -113,6 +113,86 @@ describe('printable receipt', () => {
     expect(printable.customerAddress).toBe('42 River Lane')
   })
 
+  it('exposes the rent billing and TDS breakdown and hides internal details', () => {
+    const printable = buildPrintableReceipt(
+      makeReceipt({
+        amountPaise: 3870000,
+        paymentPeriod: null,
+        items: [],
+        details: [
+          { fieldKey: 'tenant', fieldValue: 'Asha Rao' },
+          { fieldKey: 'monthlyRent', fieldValue: '43000.00' },
+          { fieldKey: 'billingPeriod', fieldValue: 'monthly' },
+          { fieldKey: 'billingMonths', fieldValue: '1' },
+          { fieldKey: 'tdsRate', fieldValue: '10' },
+          { fieldKey: 'grossRent', fieldValue: '43000.00' },
+          { fieldKey: 'tdsAmount', fieldValue: '4300.00' },
+        ],
+      }),
+      { name: '', address: '', phone: '', email: '', logo: '' },
+    )
+
+    expect(printable.rentBilling).toEqual({
+      monthlyPaise: 4300000,
+      billingPeriod: 'Monthly',
+      billingMonths: 1,
+      grossPaise: 4300000,
+      ratePercent: 10,
+      tdsPaise: 430000,
+      netPaise: 3870000,
+    })
+    expect(printable.details).toEqual([
+      { label: 'Tenant name', value: 'Asha Rao' },
+    ])
+  })
+
+  it('exposes the billing breakdown for multi-month rent', () => {
+    const printable = buildPrintableReceipt(
+      makeReceipt({
+        amountPaise: 2700000,
+        paymentPeriod: null,
+        items: [],
+        details: [
+          { fieldKey: 'monthlyRent', fieldValue: '10000.00' },
+          { fieldKey: 'billingPeriod', fieldValue: 'quarterly' },
+          { fieldKey: 'billingMonths', fieldValue: '3' },
+          { fieldKey: 'grossRent', fieldValue: '30000.00' },
+          { fieldKey: 'tdsRate', fieldValue: '10' },
+          { fieldKey: 'tdsAmount', fieldValue: '3000.00' },
+        ],
+      }),
+      { name: '', address: '', phone: '', email: '', logo: '' },
+    )
+
+    expect(printable.rentBilling).toEqual({
+      monthlyPaise: 1000000,
+      billingPeriod: 'Quarterly',
+      billingMonths: 3,
+      grossPaise: 3000000,
+      ratePercent: 10,
+      tdsPaise: 300000,
+      netPaise: 2700000,
+    })
+  })
+
+  it('does not expose billing for non-rent receipts', () => {
+    const printable = buildPrintableReceipt(
+      makeReceipt({
+        receiptType: 'maintenance',
+        items: [],
+        paymentPeriod: null,
+        details: [
+          { fieldKey: 'monthlyRent', fieldValue: '10000.00' },
+          { fieldKey: 'billingPeriod', fieldValue: 'quarterly' },
+          { fieldKey: 'billingMonths', fieldValue: '3' },
+        ],
+      }),
+      { name: '', address: '', phone: '', email: '', logo: '' },
+    )
+
+    expect(printable.rentBilling).toBeNull()
+  })
+
   it('uses the stored amount when a receipt has no line items', () => {
     const printable = buildPrintableReceipt(
       makeReceipt({ items: [], details: [], paymentPeriod: null }),

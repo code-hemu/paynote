@@ -1,4 +1,5 @@
 import type { PrintableReceipt } from '../domain/print.ts'
+import { formatTdsRate } from '../domain/tds.ts'
 import { getAppPreferences } from '../services/preferences.ts'
 import { formatCurrency, formatDate, formatLabel } from '../utils/format.ts'
 
@@ -172,7 +173,35 @@ export function renderReceiptSheet(
     skipLabels.add(label.toLowerCase())
   }
 
-  appendPaymentRow('Amount Received', formatCurrency(printable.totalPaise))
+  if (printable.rentBilling) {
+    const billing = printable.rentBilling
+    appendPaymentRow(
+      'Monthly Rent',
+      formatCurrency(billing.monthlyPaise || billing.grossPaise),
+    )
+
+    if (billing.billingMonths > 1) {
+      appendPaymentRow(
+        'Billing Period',
+        `${billing.billingPeriod} (${billing.billingMonths} months)`,
+      )
+      appendPaymentRow('Total Rent', formatCurrency(billing.grossPaise))
+    }
+
+    if (billing.ratePercent !== null) {
+      appendPaymentRow(
+        `TDS Deducted @ ${formatTdsRate(billing.ratePercent)}%`,
+        formatCurrency(billing.tdsPaise),
+      )
+      appendPaymentRow(
+        'Net Amount Received',
+        formatCurrency(billing.netPaise),
+      )
+    }
+  } else {
+    appendPaymentRow('Amount Received', formatCurrency(printable.totalPaise))
+  }
+
   appendPaymentRow('Amount in Words', printable.amountWords)
   appendPaymentRow('Category', printable.category)
 
@@ -254,7 +283,10 @@ export function renderReceiptSheet(
   amount.className = 'receipt-sheet-amount'
   amount.textContent = formatCurrency(printable.totalPaise)
   const amountLabel = doc.createElement('p')
-  amountLabel.textContent = 'Total Amount Received'
+  amountLabel.textContent =
+    printable.rentBilling && printable.rentBilling.ratePercent !== null
+      ? 'Net Amount Received'
+      : 'Total Amount Received'
   amountBox.append(amount, amountLabel)
   sheet.append(amountBox)
 

@@ -49,6 +49,8 @@ const VALUES: ReceiptFormValues = {
   notes: '',
   status: 'issued',
   amount: '100',
+  billingPeriod: 'monthly',
+  customBillingMonths: '',
   details: {},
   items: [],
 }

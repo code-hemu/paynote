@@ -87,6 +87,59 @@ describe('receipt sheet', () => {
     expect(collectText(sheet)).toContain('Authorised Signatory')
   })
 
+  it('shows the monthly rent, TDS deduction, and net amount received', () => {
+    const document = new FakeDocument(new FakeWindow())
+    const sheet = renderReceiptSheet(
+      document as unknown as Document,
+      {
+        ...printable(),
+        subtotalPaise: 3870000,
+        totalPaise: 3870000,
+        rentBilling: {
+          monthlyPaise: 4300000,
+          billingPeriod: 'Monthly',
+          billingMonths: 1,
+          grossPaise: 4300000,
+          ratePercent: 10,
+          tdsPaise: 430000,
+          netPaise: 3870000,
+        },
+      },
+    ) as unknown as FakeElement
+    const text = collectText(sheet)
+
+    expect(text).toContain('Monthly Rent')
+    expect(text).toContain('TDS Deducted @ 10%')
+    expect(text).toContain('Net Amount Received')
+  })
+
+  it('shows the billing period and total rent for multi-month receipts', () => {
+    const document = new FakeDocument(new FakeWindow())
+    const sheet = renderReceiptSheet(
+      document as unknown as Document,
+      {
+        ...printable(),
+        subtotalPaise: 3000000,
+        totalPaise: 3000000,
+        rentBilling: {
+          monthlyPaise: 1000000,
+          billingPeriod: 'Quarterly',
+          billingMonths: 3,
+          grossPaise: 3000000,
+          ratePercent: null,
+          tdsPaise: 0,
+          netPaise: 3000000,
+        },
+      },
+    ) as unknown as FakeElement
+    const text = collectText(sheet)
+
+    expect(text).toContain('Monthly Rent')
+    expect(text).toContain('Billing Period')
+    expect(text).toContain('Quarterly (3 months)')
+    expect(text).toContain('Total Rent')
+  })
+
   it('shows the customer address, mobile, and email in the receiver box', () => {
     const document = new FakeDocument(new FakeWindow())
     const sheet = renderReceiptSheet(
