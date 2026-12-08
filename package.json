@@ -6,9 +6,11 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "build": "npm run typecheck && guchho clean && node scripts/build.mjs",
+    "build": "npm run typecheck && node scripts/clean.mjs && node scripts/build.mjs",
+    "build:deploy": "node scripts/clean.mjs && node scripts/build.mjs",
+    "start": "node scripts/serve.mjs",
     "preview": "guchho serve dist --host=127.0.0.1 --port=4173",
-    "clean": "guchho clean && node scripts/clean.mjs",
+    "clean": "node scripts/clean.mjs",
     "lint": "guchho lint && guchho lint --config guchho.lint.node.config.json",
     "typecheck": "tsc -b",
     "test": "guchho-test run --pool=forks",
@@ -16,6 +18,7 @@
   },
   "devDependencies": {
     "@guchho/test": "^0.0.2",
+    "@guchho/wasm": "1.0.9",
     "@types/node": "^26.6.6",
     "@types/qrcode": "^1.5.6",
     "guchho": "^1.0.9",
