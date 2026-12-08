@@ -1,3 +1,6 @@
 import { rm } from 'node:fs/promises'
 
-await rm('.guchho', { recursive: true, force: true })
+await Promise.all([
+  rm('.guchho', { recursive: true, force: true }),
+  rm('dist', { recursive: true, force: true }),
+])
