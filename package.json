@@ -17,15 +17,15 @@
     "test:watch": "guchho-test watch --pool=forks"
   },
   "devDependencies": {
-    "@guchho/test": "^0.0.2",
-    "@guchho/wasm": "1.0.9",
+    "@guchho/test": "^0.0.1",
+    "@guchho/wasm": "^1.1.0",
     "@types/node": "^26.6.6",
     "@types/qrcode": "^1.5.6",
-    "guchho": "^1.0.9",
+    "guchho": "^1.1.0",
     "typescript": "~7.0.2"
   },
   "allowScripts": {
-    "guchho@1.0.9": true
+    "guchho@1.1.0": true
   },
   "dependencies": {
     "@sqlite.org/sqlite-wasm": "3.54.1-build1",
