@@ -1,8 +1,7 @@
 name: Deploy frontend to GitHub Pages
 
-# Frontend-only deploy. The PayNote API and its SQLite database stay on
-# Homedroid (https://paynote-api.needevery.in). This workflow NEVER builds,
-# ships, or restarts the API server, and no user data leaves Homedroid.
+# Frontend-only deploy in offline mode. The app runs entirely in the browser
+# (encrypted SQLite in IndexedDB): no API, server, or user data is involved.
 
 on:
   push:
@@ -20,9 +19,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Public, non-secret build-time values only. Never add API secrets here.
-  VITE_PAYNOTE_MODE: selfhosted
-  VITE_PAYNOTE_API_BASE: https://paynote-api.needevery.in
+  # Offline mode: all data stays in the browser. No API or secrets involved.
+  VITE_PAYNOTE_MODE: offline
   # Project site base path (https://<owner>.github.io/paynote/). Assets are
   # emitted with relative "./" URLs, so this also works under a custom domain.
   GITHUB_PAGES_BASE_PATH: /paynote/
@@ -49,11 +47,10 @@ jobs:
       - name: Test
         run: npm test -- --reporter=dot
 
-      - name: Build frontend (self-hosted mode)
+      - name: Build frontend (offline mode)
         run: npm run build
         env:
-          VITE_PAYNOTE_MODE: selfhosted
-          VITE_PAYNOTE_API_BASE: https://paynote-api.needevery.in
+          VITE_PAYNOTE_MODE: offline
 
       - name: Verify base-path-safe output
         run: |
