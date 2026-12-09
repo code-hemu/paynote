@@ -6,6 +6,7 @@ import type {
 import type { ReportSummary } from '../domain/reports.ts'
 
 import { DATABASE_WORKER_FILE } from './constants.ts'
+import type { DataStore, StorageHealth } from './data-store.ts'
 import {
   DbClientError,
   DbTimeoutError,
@@ -17,7 +18,6 @@ import {
 } from './profile.ts'
 import {
   isDbResponse,
-  type DbHealthResult,
   type DbInitResult,
   type DbMethod,
   type DbMethodMap,
@@ -48,11 +48,7 @@ export interface WorkerLike {
   terminate(): void
 }
 
-export interface SqliteHealth extends DbHealthResult {
-  usageBytes: number
-  quotaBytes: number | null
-  persistent: boolean
-}
+export type SqliteHealth = StorageHealth
 
 export interface SqliteClientOptions {
   createWorker?: () => WorkerLike
@@ -86,7 +82,7 @@ function defaultCreateWorker(): WorkerLike {
   return worker as unknown as WorkerLike
 }
 
-export class SqliteClient {
+export class SqliteClient implements DataStore {
   private readonly createWorker: () => WorkerLike
   private readonly timeoutMs: number
   private profile: DbProfile

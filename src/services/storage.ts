@@ -2,6 +2,7 @@ import { SECURE_DATABASE_PATH, STORAGE_TYPE } from '../db/constants.ts'
 import { DbError } from '../db/errors.ts'
 import { LATEST_SCHEMA_VERSION } from '../db/migrations.ts'
 import type { AppInfo, StorageHealth } from '../types/system.ts'
+import { getAppMode } from './app-mode.ts'
 import { getDatabaseClient } from './database.ts'
 
 function getStorageLocation(): string {
@@ -23,6 +24,7 @@ export function getAppInfo(): AppInfo {
 export async function getStorageHealth(): Promise<StorageHealth> {
   try {
     const health = await getDatabaseClient().health()
+    const selfHosted = getAppMode() === 'selfhosted'
 
     return {
       ok: true,
@@ -32,9 +34,11 @@ export async function getStorageHealth(): Promise<StorageHealth> {
       recordCount: health.recordCount,
       persistent: health.persistent,
       databasePath: health.databasePath,
-      detail: health.persistent
-        ? 'Records are saved in an encrypted database on this device.'
-        : 'Records are encrypted, but this browser may evict them. Enable persistent storage to reduce that risk.',
+      detail: selfHosted
+        ? 'Connected to the PayNote server database.'
+        : health.persistent
+          ? 'Records are saved in an encrypted database on this device.'
+          : 'Records are encrypted, but this browser may evict them. Enable persistent storage to reduce that risk.',
     }
   } catch (error) {
     return {

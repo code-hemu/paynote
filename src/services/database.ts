@@ -1,6 +1,10 @@
 import { SqliteClient } from '../db/client.ts'
+import type { DataStore } from '../db/data-store.ts'
+import { RemoteDataStore } from '../db/remote-client.ts'
 
-let client: SqliteClient | null = null
+import { getAppMode } from './app-mode.ts'
+
+let client: DataStore | null = null
 let databaseKey: Uint8Array | null = null
 
 export function setDatabaseKey(key: Uint8Array): void {
@@ -11,9 +15,21 @@ export function setDatabaseKey(key: Uint8Array): void {
   }
 }
 
-export function getDatabaseClient(): SqliteClient {
+function createDataStore(): DataStore {
+  const mode = getAppMode()
+
+  if (mode === 'selfhosted') {
+    const env = (import.meta as unknown as { env?: Record<string, unknown> }).env
+    const baseUrl = typeof env?.VITE_PAYNOTE_API_BASE === 'string' ? env.VITE_PAYNOTE_API_BASE : ''
+    return new RemoteDataStore({ baseUrl })
+  }
+
+  return new SqliteClient({ key: databaseKey ?? undefined })
+}
+
+export function getDatabaseClient(): DataStore {
   if (!client) {
-    client = new SqliteClient({ key: databaseKey ?? undefined })
+    client = createDataStore()
   } else if (databaseKey) {
     client.setKey(databaseKey)
   }
@@ -30,3 +46,4 @@ export async function closeDatabase(): Promise<void> {
     await current.close()
   }
 }
+

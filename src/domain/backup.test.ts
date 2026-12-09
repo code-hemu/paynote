@@ -4,6 +4,7 @@ import type { BackupFile } from './backup.ts'
 import {
   BACKUP_APP_ID,
   BACKUP_FORMAT_VERSION,
+  backupChecksum,
   createBackupManifest,
   parseBackup,
   receiptStatusFromBackup,
@@ -130,6 +131,7 @@ describe('backup format', () => {
       formatVersion: BACKUP_FORMAT_VERSION,
       schemaVersion: 2,
       createdAt: '2026-11-03T12:00:00.000Z',
+      checksum: backupChecksum(backup),
       counts: { customers: 1, properties: 1, receipts: 1, settings: 1 },
     })
   })
@@ -150,6 +152,12 @@ describe('backup format', () => {
 
     expect(parsed.receiptCsv).toBe('')
     expect(parsed.sequences).toEqual([])
+  })
+
+  it('rejects backups with a checksum mismatch', () => {
+    const backup = makeBackup() as unknown as Record<string, unknown>
+    ;(backup.manifest as Record<string, unknown>).checksum = 'deadbeef'
+    expectMessage(() => parseBackup(JSON.stringify(backup)), 'checksum mismatch')
   })
 
   it('rejects corrupt JSON and non-object files', () => {

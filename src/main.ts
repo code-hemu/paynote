@@ -18,6 +18,7 @@ import {
   getDatabaseClient,
   setDatabaseKey,
 } from './services/database.ts'
+import { getAppMode } from './services/app-mode.ts'
 import { refreshAppPreferences } from './services/preferences.ts'
 import { readReceiptShareToken } from './services/receipt-share.ts'
 
@@ -35,6 +36,8 @@ if (shareToken) {
       clearSharedReceiptUrl(window)
     }
   })
+} else if (getAppMode() === 'selfhosted') {
+  void bootstrapSelfHosted(document)
 } else {
   createPinGate(document, {
     onUnlocked: async (key) => {
@@ -46,6 +49,77 @@ if (shareToken) {
       await closeDatabase()
     },
   })
+}
+
+async function bootstrapSelfHosted(root: Document): Promise<void> {
+  try {
+    await getDatabaseClient().init()
+    bootstrapWorkspace()
+    return
+  } catch {
+    // fall through to server auth screen
+  }
+
+  renderServerAuth(root, async () => {
+    await getDatabaseClient().init()
+    bootstrapWorkspace()
+  })
+}
+
+function renderServerAuth(root: Document, onReady: () => Promise<void>): void {
+  const host = root.body
+  host.innerHTML = ''
+  const main = root.createElement('main')
+  main.style.padding = '24px'
+  main.style.maxWidth = '420px'
+  main.style.margin = '40px auto'
+  main.style.fontFamily = 'system-ui, sans-serif'
+  main.innerHTML = `
+    <h1 style="margin:0 0 8px">PayNote Server</h1>
+    <p style="margin:0 0 16px;color:#444">Sign in to your self-hosted workspace.</p>
+    <label style="display:block;margin:0 0 10px">Email<br><input id="pn-email" type="email" autocomplete="username" style="width:100%;padding:10px;margin-top:4px"></label>
+    <label style="display:block;margin:0 0 14px">Password<br><input id="pn-pass" type="password" autocomplete="current-password" style="width:100%;padding:10px;margin-top:4px"></label>
+    <div style="display:flex;gap:8px">
+      <button id="pn-login" type="button" style="padding:10px 14px">Sign in</button>
+      <button id="pn-register" type="button" style="padding:10px 14px">Create account</button>
+    </div>
+    <p id="pn-auth-msg" role="status" style="min-height:1.2em;margin:12px 0 0;color:#a00"></p>
+  `
+  host.appendChild(main)
+
+  const email = main.querySelector<HTMLInputElement>('#pn-email')
+  const pass = main.querySelector<HTMLInputElement>('#pn-pass')
+  const msg = main.querySelector<HTMLParagraphElement>('#pn-auth-msg')
+  const login = main.querySelector<HTMLButtonElement>('#pn-login')
+  const register = main.querySelector<HTMLButtonElement>('#pn-register')
+
+  const run = async (path: '/api/auth/login' | '/api/auth/register') => {
+    if (!email || !pass || !msg) return
+    msg.textContent = 'Working...'
+    try {
+      const env = (import.meta as unknown as { env?: Record<string, unknown> }).env
+      const base = typeof env?.VITE_PAYNOTE_API_BASE === 'string' ? env.VITE_PAYNOTE_API_BASE : ''
+      const res = await fetch(`${base}${path}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: email.value.trim(), password: pass.value }),
+      })
+      const payload = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string | { message?: string } }
+      if (!res.ok || !payload.ok) {
+        const err = payload.error
+        msg.textContent = typeof err === 'string' ? err : err?.message ?? 'Sign-in failed.'
+        return
+      }
+      host.innerHTML = ''
+      await onReady()
+    } catch (error) {
+      msg.textContent = error instanceof Error ? error.message : 'Sign-in failed.'
+    }
+  }
+
+  login?.addEventListener('click', () => void run('/api/auth/login'))
+  register?.addEventListener('click', () => void run('/api/auth/register'))
 }
 
 function bootstrapWorkspace() {

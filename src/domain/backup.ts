@@ -3,6 +3,7 @@ import type {
   Property,
   Receipt,
 } from '../db/types.ts'
+import { fnv1aHex } from '../utils/hash.ts'
 
 import type { ReceiptStatus } from './receipt-status.ts'
 import { isReceiptStatus } from './receipt-status.ts'
@@ -15,6 +16,7 @@ export interface BackupManifest {
   formatVersion: number
   schemaVersion: number
   createdAt: string
+  checksum?: string
   counts: {
     customers: number
     properties: number
@@ -56,6 +58,21 @@ export interface RestoreSummary {
   mode: RestoreMode
 }
 
+function backupPayload(data: Omit<BackupFile, 'manifest'>) {
+  return {
+    customers: data.customers,
+    properties: data.properties,
+    receipts: data.receipts,
+    receiptCsv: data.receiptCsv,
+    settings: data.settings,
+    sequences: data.sequences,
+  }
+}
+
+export function backupChecksum(data: Omit<BackupFile, 'manifest'>): string {
+  return fnv1aHex(JSON.stringify(backupPayload(data)))
+}
+
 export function createBackupManifest(
   schemaVersion: number,
   data: Omit<BackupFile, 'manifest'>,
@@ -66,6 +83,7 @@ export function createBackupManifest(
     formatVersion: BACKUP_FORMAT_VERSION,
     schemaVersion,
     createdAt: now.toISOString(),
+    checksum: backupChecksum(data),
     counts: {
       customers: data.customers.length,
       properties: data.properties.length,
@@ -134,12 +152,15 @@ export function parseBackup(text: string): BackupFile {
   settings.forEach((setting, index) => validateSetting(setting, index))
   sequences.forEach((sequence, index) => validateSequence(sequence, index))
 
-  return {
+  const file: BackupFile = {
     manifest: {
       app: BACKUP_APP_ID,
       formatVersion: BACKUP_FORMAT_VERSION,
       schemaVersion,
       createdAt: manifest.createdAt,
+      ...(typeof manifest.checksum === 'string' && manifest.checksum
+        ? { checksum: manifest.checksum }
+        : {}),
       counts: readCounts(manifest.counts, {
         customers: customers.length,
         properties: properties.length,
@@ -154,6 +175,18 @@ export function parseBackup(text: string): BackupFile {
     settings: settings as unknown as BackupSetting[],
     sequences: sequences as unknown as BackupSequence[],
   }
+
+  if (file.manifest.checksum) {
+    const expected = backupChecksum(file)
+
+    if (file.manifest.checksum !== expected) {
+      throw new Error(
+        'This backup file appears damaged or altered (checksum mismatch).',
+      )
+    }
+  }
+
+  return file
 }
 
 function validateCustomer(value: unknown, index: number): void {
