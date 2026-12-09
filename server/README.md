@@ -46,6 +46,24 @@ HTTPS: terminate TLS at your reverse proxy and set `PAYNOTE_SECURE_COOKIES=true`
 - SQLite DB: `PAYNOTE_DB_PATH` (default `./data/paynote.sqlite`).
 - Automatic JSON backups: set `PAYNOTE_BACKUP_DIR` (optional interval/retain envs). Manual DB-native snapshot: `POST /api/admin/backup`.
 
+## GitHub Pages frontend (split-origin)
+
+The frontend is deployed separately to GitHub Pages (`.github/workflows/deploy.yml`)
+while this API and its SQLite data stay on Homedroid. To let the Pages app call
+the API:
+
+- Set `PAYNOTE_CORS_ORIGIN` to the frontend origin, scheme + host only (no path,
+  no trailing slash): `PAYNOTE_CORS_ORIGIN=https://code-hemu.github.io`.
+- Set `PAYNOTE_SECURE_COOKIES=true` when the API is behind HTTPS.
+- With `PAYNOTE_CORS_ORIGIN` set, cross-origin `POST`s from that origin are
+  allowed and the session cookie is issued as `SameSite=None; Secure`, so the
+  GitHub Pages frontend can authenticate against the API. Without it the server
+  keeps its same-origin-only `SameSite=Lax` behavior.
+
+Applying these means updating the API's env and restarting it once. The frontend
+workflow only builds and deploys Pages; it never builds, ships, or restarts this
+server, and SQLite/user data never leave Homedroid.
+
 ## Reverse proxy (Caddy)
 ```caddy
 paynote.example.com {

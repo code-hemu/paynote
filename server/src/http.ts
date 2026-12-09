@@ -17,6 +17,8 @@ export function corsHeaders(req: IncomingMessage): Record<string, string> {
 export function assertSameOrigin(req: IncomingMessage): void {
   const origin = req.headers.origin
   if (!origin) return
+  const allowed = process.env.PAYNOTE_CORS_ORIGIN
+  if (allowed && (allowed === '*' || allowed === origin)) return
   const host = req.headers.host
   if (!host) return
   try {
@@ -69,12 +71,17 @@ export function getCookie(req: IncomingMessage, name: string): string | undefine
   return undefined
 }
 
-export function setSessionCookie(res: ServerResponse, token: string, secure: boolean): void {
+export function setSessionCookie(
+  res: ServerResponse,
+  token: string,
+  secure: boolean,
+  sameSite: 'Lax' | 'None' = 'Lax',
+): void {
   const attrs = [
     `paynote_session=${encodeURIComponent(token)}`,
     'Path=/',
     'HttpOnly',
-    'SameSite=Lax',
+    `SameSite=${sameSite}`,
     `Max-Age=${60 * 60 * 24 * 30}`,
   ]
   if (secure) {
@@ -83,12 +90,16 @@ export function setSessionCookie(res: ServerResponse, token: string, secure: boo
   res.setHeader('Set-Cookie', attrs.join('; '))
 }
 
-export function clearSessionCookie(res: ServerResponse, secure: boolean): void {
+export function clearSessionCookie(
+  res: ServerResponse,
+  secure: boolean,
+  sameSite: 'Lax' | 'None' = 'Lax',
+): void {
   const attrs = [
     'paynote_session=',
     'Path=/',
     'HttpOnly',
-    'SameSite=Lax',
+    `SameSite=${sameSite}`,
     'Max-Age=0',
   ]
   if (secure) {

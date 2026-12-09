@@ -17,6 +17,7 @@ data/
 .env
 .env.*
 !/.env.example
+!server/.env.example
 
 
 # Local data artifacts (never commit user data)

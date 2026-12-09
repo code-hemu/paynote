@@ -41,7 +41,9 @@ const server = createServer(async (req, res) => {
     if (method === 'POST') {
       assertSameOrigin(req)
     }
-    const secure = secureCookies(req)
+    const crossSite = Boolean(process.env.PAYNOTE_CORS_ORIGIN)
+    const secure = secureCookies(req) || crossSite
+    const sameSite = crossSite ? 'None' : 'Lax'
     const ip = clientIp(req)
     const token = getCookie(req, 'paynote_session')
     const user = getSessionUser(db, token)
@@ -59,7 +61,7 @@ const server = createServer(async (req, res) => {
       const body = await readJson<{ email?: string; password?: string }>(req)
       const created = createUser(db, body.email ?? '', body.password ?? '')
       const session = createSession(db, created.id)
-      setSessionCookie(res, session.token, secure)
+      setSessionCookie(res, session.token, secure, sameSite)
       send( 201, { ok: true, user: created })
       return
     }
@@ -76,14 +78,14 @@ const server = createServer(async (req, res) => {
         return
       }
       const session = createSession(db, authed.id)
-      setSessionCookie(res, session.token, secure)
+      setSessionCookie(res, session.token, secure, sameSite)
       send( 200, { ok: true, user: authed })
       return
     }
 
     if (method === 'POST' && url.pathname === '/api/auth/logout') {
       deleteSession(db, token)
-      clearSessionCookie(res, secure)
+      clearSessionCookie(res, secure, sameSite)
       send( 200, { ok: true })
       return
     }

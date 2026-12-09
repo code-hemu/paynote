@@ -1,4 +1,8 @@
-name: Deploy to GitHub Pages
+name: Deploy frontend to GitHub Pages
+
+# Frontend-only deploy. The PayNote API and its SQLite database stay on
+# Homedroid (https://paynote-api.needevery.in). This workflow NEVER builds,
+# ships, or restarts the API server, and no user data leaves Homedroid.
 
 on:
   push:
@@ -14,6 +18,14 @@ permissions:
 concurrency:
   group: pages
   cancel-in-progress: false
+
+env:
+  # Public, non-secret build-time values only. Never add API secrets here.
+  VITE_PAYNOTE_MODE: selfhosted
+  VITE_PAYNOTE_API_BASE: https://paynote-api.needevery.in
+  # Project site base path (https://<owner>.github.io/paynote/). Assets are
+  # emitted with relative "./" URLs, so this also works under a custom domain.
+  GITHUB_PAGES_BASE_PATH: /paynote/
 
 jobs:
   build:
@@ -37,10 +49,19 @@ jobs:
       - name: Test
         run: npm test -- --reporter=dot
 
-      - name: Build
+      - name: Build frontend (self-hosted mode)
         run: npm run build
         env:
-          VITE_PAYNOTE_MODE: offline
+          VITE_PAYNOTE_MODE: selfhosted
+          VITE_PAYNOTE_API_BASE: https://paynote-api.needevery.in
+
+      - name: Verify base-path-safe output
+        run: |
+          if grep -RInE '(src|href)="/[^/]' dist/index.html; then
+            echo "::error::Root-absolute asset URLs break the GitHub Pages base path. Use relative ./ URLs."
+            exit 1
+          fi
+          echo "Assets are relative and safe for ${GITHUB_PAGES_BASE_PATH}"
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

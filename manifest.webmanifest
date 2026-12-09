@@ -2,7 +2,7 @@
   "name": "PayNote — Simple Receipts. Organized Payments.",
   "short_name": "PayNote",
   "description": "Browser-based receipt and payment manager for small businesses.",
-  "id": "/",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
