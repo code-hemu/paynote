@@ -22,7 +22,7 @@ function publicEnv() {
     env.VITE_PAYNOTE_MODE = 'offline'
   }
 
-  if (!env.VITE_PAYNOTE_API_BASE) {
+  if (env.VITE_PAYNOTE_MODE === 'selfhosted' && !env.VITE_PAYNOTE_API_BASE) {
     env.VITE_PAYNOTE_API_BASE = DEFAULT_API_BASE
   }
 
