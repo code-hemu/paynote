@@ -16,6 +16,17 @@ npm run dev
 docker compose -f server/docker-compose.yml up --build
 ```
 
+## Single deployment (Homedroid / one process host)
+Build UI in self-hosted mode, then run UI+API together (UI serves on `PORT`, API on `PAYNOTE_API_PORT`, `/api` proxied):
+
+```sh
+VITE_PAYNOTE_MODE=selfhosted npm run build
+PAYNOTE_EMBED_API=true PAYNOTE_API_ORIGIN=http://127.0.0.1:8787 PAYNOTE_DB_PATH=./data/paynote.sqlite PORT=3000 npm run start
+```
+
+Persistent storage: keep `PAYNOTE_DB_PATH` (and optional `PAYNOTE_BACKUP_DIR`) on a mounted volume.
+HTTPS: terminate TLS at your reverse proxy and set `PAYNOTE_SECURE_COOKIES=true`.
+
 ## Endpoints
 - `GET /api/health`
 - `POST /api/auth/register` `{ "email": "...", "password": "..." }`

@@ -5,10 +5,6 @@ import { extname, join, normalize, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../dist', import.meta.url))
-const host = process.env.HOST || '0.0.0.0'
-const requestedPort = Number(process.env.PORT ?? 3000)
-const port = Number.isInteger(requestedPort) && requestedPort > 0 ? requestedPort : 3000
-const apiProxy = process.env.PAYNOTE_API_ORIGIN || ''
 
 const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
@@ -62,94 +58,119 @@ function insideRoot(filePath) {
   return filePath === root || filePath.startsWith(withSeparator)
 }
 
-function proxyApi(request, response) {
-  if (!apiProxy) return false
-  const url = new URL(request.url ?? '/', 'http://localhost')
-  if (!url.pathname.startsWith('/api/')) return false
-
+function createProxy(apiProxy) {
+  if (!apiProxy) return () => false
   const target = new URL(apiProxy)
   const client = target.protocol === 'https:' ? httpsRequest : httpRequest
-  const headers = { ...request.headers, host: target.host }
-  const upstream = client(
-    {
-      protocol: target.protocol,
-      hostname: target.hostname,
-      port: target.port || (target.protocol === 'https:' ? 443 : 80),
-      method: request.method,
-      path: `${url.pathname}${url.search}`,
-      headers,
-    },
-    (upstreamRes) => {
-      response.writeHead(upstreamRes.statusCode ?? 502, upstreamRes.headers)
-      upstreamRes.pipe(response)
-    },
-  )
-  upstream.on('error', () => {
-    if (!response.headersSent) response.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' })
-    response.end(JSON.stringify({ ok: false, error: 'API proxy unavailable' }))
-  })
-  request.pipe(upstream)
-  return true
+
+  return (request, response) => {
+    const url = new URL(request.url ?? '/', 'http://localhost')
+    if (!url.pathname.startsWith('/api/')) return false
+
+    const headers = { ...request.headers, host: target.host }
+    const upstream = client(
+      {
+        protocol: target.protocol,
+        hostname: target.hostname,
+        port: target.port || (target.protocol === 'https:' ? 443 : 80),
+        method: request.method,
+        path: `${url.pathname}${url.search}`,
+        headers,
+      },
+      (upstreamRes) => {
+        response.writeHead(upstreamRes.statusCode ?? 502, upstreamRes.headers)
+        upstreamRes.pipe(response)
+      },
+    )
+    upstream.on('error', () => {
+      if (!response.headersSent) {
+        response.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' })
+      }
+      response.end(JSON.stringify({ ok: false, error: 'API proxy unavailable' }))
+    })
+    request.pipe(upstream)
+    return true
+  }
 }
 
-function serve(request, response) {
-  if (proxyApi(request, response)) return
+function createHandler(apiProxy) {
+  const proxyApi = createProxy(apiProxy)
 
-  if (request.method !== 'GET' && request.method !== 'HEAD') {
-    response.writeHead(405, { Allow: 'GET, HEAD' })
-    response.end()
-    return
-  }
+  return (request, response) => {
+    if (proxyApi(request, response)) return
 
-  let pathname
-
-  try {
-    pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname)
-  } catch {
-    response.writeHead(400)
-    response.end('Bad Request')
-    return
-  }
-
-  const relative = normalize(pathname).replace(/^([/\\])+/, '')
-  const candidate = resolve(join(root, relative))
-  const indexPath = join(root, 'index.html')
-
-  if (insideRoot(candidate) && isFile(candidate)) {
-    sendFile(request, response, candidate, 200)
-    return
-  }
-
-  if (pathname.endsWith('/')) {
-    const indexInDirectory = join(candidate, 'index.html')
-
-    if (insideRoot(indexInDirectory) && isFile(indexInDirectory)) {
-      sendFile(request, response, indexInDirectory, 200)
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      response.writeHead(405, { Allow: 'GET, HEAD' })
+      response.end()
       return
     }
-  }
 
-  if (extname(pathname) === '' && isFile(indexPath)) {
-    sendFile(request, response, indexPath, 200)
-    return
-  }
+    let pathname
 
-  response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
-  response.end('Not Found')
+    try {
+      pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname)
+    } catch {
+      response.writeHead(400)
+      response.end('Bad Request')
+      return
+    }
+
+    const relative = normalize(pathname).replace(/^([\/])+/, '')
+    const candidate = resolve(join(root, relative))
+    const indexPath = join(root, 'index.html')
+
+    if (insideRoot(candidate) && isFile(candidate)) {
+      sendFile(request, response, candidate, 200)
+      return
+    }
+
+    if (pathname.endsWith('/')) {
+      const indexInDirectory = join(candidate, 'index.html')
+
+      if (insideRoot(indexInDirectory) && isFile(indexInDirectory)) {
+        sendFile(request, response, indexInDirectory, 200)
+        return
+      }
+    }
+
+    if (extname(pathname) === '' && isFile(indexPath)) {
+      sendFile(request, response, indexPath, 200)
+      return
+    }
+
+    response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
+    response.end('Not Found')
+  }
 }
 
-const server = createServer(serve)
+export function startWebServer(options = {}) {
+  const requestedPort = Number(options.port ?? process.env.PORT ?? 3000)
+  const listenPort = Number.isInteger(requestedPort) && requestedPort > 0 ? requestedPort : 3000
+  const listenHost = options.host ?? process.env.HOST ?? '0.0.0.0'
+  const apiProxy = options.apiOrigin ?? process.env.PAYNOTE_API_ORIGIN ?? ''
+  const registerSignals = options.registerSignals ?? true
+  const server = createServer(createHandler(apiProxy))
 
-server.listen(port, host, () => {
-  console.log(`PayNote: serving ${root}`)
-  console.log(`PayNote: http://${host}:${port}`)
-})
-
-const shutdown = () => {
-  server.close(() => {
-    process.exit(0)
+  server.listen(listenPort, listenHost, () => {
+    console.log(`PayNote: serving ${root}`)
+    console.log(`PayNote: http://${listenHost}:${listenPort}`)
+    if (apiProxy) console.log(`PayNote: proxying /api -> ${apiProxy}`)
   })
+
+  const shutdown = () => {
+    server.close(() => {
+      process.exit(0)
+    })
+  }
+
+  if (registerSignals) {
+    process.once('SIGINT', shutdown)
+    process.once('SIGTERM', shutdown)
+  }
+
+  return server
 }
 
-process.once('SIGINT', shutdown)
-process.once('SIGTERM', shutdown)
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  startWebServer()
+}

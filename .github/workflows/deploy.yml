@@ -39,6 +39,8 @@ jobs:
 
       - name: Build
         run: npm run build
+        env:
+          VITE_PAYNOTE_MODE: offline
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
