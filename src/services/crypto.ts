@@ -1,7 +1,6 @@
 export const AES_KEY_BYTES = 32
 export const IV_BYTES = 12
 export const SALT_BYTES = 16
-export const PIN_ITERATIONS = 150_000
 export const DATABASE_AAD = new TextEncoder().encode('paynote:database:v1')
 export const DATABASE_KEY_AAD = new TextEncoder().encode(
   'paynote:database-key:v1',
@@ -10,11 +9,6 @@ export const DATABASE_KEY_AAD = new TextEncoder().encode(
 export interface EncryptedBytes {
   iv: Uint8Array<ArrayBuffer>
   ciphertext: Uint8Array<ArrayBuffer>
-}
-
-export interface PinMaterial {
-  authHash: Uint8Array<ArrayBuffer>
-  keyEncryptionKey: CryptoKey
 }
 
 function bufferSource(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
@@ -46,47 +40,6 @@ export async function importAesKey(
   return subtle().importKey('raw', bufferSource(rawKey), 'AES-GCM', false, usages)
 }
 
-export async function derivePinMaterial(
-  pin: string,
-  salt: Uint8Array,
-  iterations: number = PIN_ITERATIONS,
-): Promise<PinMaterial> {
-  const crypto = globalThis.crypto
-
-  if (!crypto?.subtle) {
-    throw new Error(
-      'This browser does not support the encryption PayNote needs to protect your records.',
-    )
-  }
-
-  const pinKey = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(pin),
-    'PBKDF2',
-    false,
-    ['deriveBits'],
-  )
-  const bytes = new Uint8Array(
-    await crypto.subtle.deriveBits(
-      {
-        name: 'PBKDF2',
-        salt: bufferSource(salt),
-        iterations,
-        hash: 'SHA-256',
-      },
-      pinKey,
-      512,
-    ),
-  )
-
-  return {
-    authHash: bytes.slice(0, AES_KEY_BYTES),
-    keyEncryptionKey: await importAesKey(bytes.slice(AES_KEY_BYTES), [
-      'encrypt',
-      'decrypt',
-    ]),
-  }
-}
 
 export async function encryptBytes(
   key: CryptoKey,

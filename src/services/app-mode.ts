@@ -13,7 +13,7 @@ function normalizeMode(value: unknown): AppMode | null {
 
 export function getAppMode(): AppMode {
   const env = (import.meta as unknown as { env?: Record<string, unknown> }).env
-  const configured = normalizeMode(env?.VITE_PAYNOTE_MODE)
+  const configured = normalizeMode(env?.PAYNOTE_MODE)
 
   return configured ?? DEFAULT_APP_MODE
 }

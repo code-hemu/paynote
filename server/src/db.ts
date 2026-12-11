@@ -135,18 +135,52 @@ function migrate(db: DatabaseSync): void {
           updated_at TEXT NOT NULL,
           PRIMARY KEY (workspace_id, profile, year)
         )`,
-        `CREATE TABLE IF NOT EXISTS change_log (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          workspace_id TEXT NOT NULL DEFAULT 'default',
-          entity_type TEXT NOT NULL,
-          entity_id TEXT NOT NULL,
-          operation TEXT NOT NULL,
-          revision INTEGER NOT NULL,
-          updated_at TEXT NOT NULL,
-          payload_json TEXT
-        )`,
-        'CREATE INDEX IF NOT EXISTS idx_change_log_workspace_revision ON change_log(workspace_id, revision)',
         'CREATE INDEX IF NOT EXISTS idx_receipts_workspace_updated ON receipts(workspace_id, updated_at)',
+      ],
+    },
+    {
+      version: 2,
+      name: 'per_user_workspace_isolation',
+      sql: [
+        'CREATE INDEX IF NOT EXISTS idx_customers_workspace_profile_name ON customers(workspace_id, profile, full_name COLLATE NOCASE)',
+        'CREATE INDEX IF NOT EXISTS idx_properties_workspace_profile_name ON properties(workspace_id, profile, name COLLATE NOCASE)',
+        'CREATE INDEX IF NOT EXISTS idx_receipts_workspace_profile_date ON receipts(workspace_id, profile, receipt_date)',
+        'CREATE INDEX IF NOT EXISTS idx_receipts_workspace_customer ON receipts(workspace_id, customer_id)',
+        'CREATE INDEX IF NOT EXISTS idx_receipts_workspace_property ON receipts(workspace_id, property_id)',
+      ],
+    },
+    {
+      version: 3,
+      name: 'admin_users_and_settings',
+      sql: [
+        "ALTER TABLE users ADD COLUMN name TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'",
+        "ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active'",
+        "ALTER TABLE users ADD COLUMN password_reset_required INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE users ADD COLUMN disabled_at TEXT",
+        "ALTER TABLE users ADD COLUMN last_login_at TEXT",
+        "ALTER TABLE users ADD COLUMN created_by_user_id TEXT",
+        `CREATE TABLE IF NOT EXISTS app_settings (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS admin_audit_log (
+          id TEXT PRIMARY KEY,
+          actor_user_id TEXT,
+          action TEXT NOT NULL,
+          target_user_id TEXT,
+          metadata_json TEXT NOT NULL DEFAULT '{}',
+          ip TEXT,
+          created_at TEXT NOT NULL,
+          FOREIGN KEY (actor_user_id) REFERENCES users(id) ON DELETE SET NULL,
+          FOREIGN KEY (target_user_id) REFERENCES users(id) ON DELETE SET NULL
+        )`,
+        "CREATE INDEX IF NOT EXISTS idx_users_role ON users(role)",
+        "CREATE INDEX IF NOT EXISTS idx_users_status ON users(status)",
+        "CREATE INDEX IF NOT EXISTS idx_users_created_at ON users(created_at)",
+        "CREATE INDEX IF NOT EXISTS idx_audit_created_at ON admin_audit_log(created_at DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_audit_actor ON admin_audit_log(actor_user_id, created_at DESC)",
       ],
     },
   ]
@@ -170,4 +204,72 @@ function migrate(db: DatabaseSync): void {
       throw error
     }
   }
+
+  // The change log / sync scaffolding was never populated. Remove it so the
+  // schema reflects the disabled-sync decision. Safe: table is always empty.
+  db.exec('DROP TABLE IF EXISTS change_log')
+
+  ensureDefaultAppSettings(db)
+
+  const legacyOwner = db.prepare(
+    'SELECT id FROM users ORDER BY created_at ASC LIMIT 1',
+  ).get() as { id: string } | undefined
+
+  // Upgrade path: when users already exist, hand pre-isolation data (workspace_id
+  // 'default') to the earliest account. Fresh deployments claim on first register.
+  if (legacyOwner?.id) {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      reassignLegacyWorkspace(db, legacyOwner.id)
+      db.exec('COMMIT')
+    } catch (error) {
+      db.exec('ROLLBACK')
+      throw error
+    }
+  }
+}
+
+function ensureDefaultAppSettings(db: DatabaseSync): void {
+  const now = new Date().toISOString()
+  const defaults: Array<[string, string]> = [
+    ['public_signup_enabled', 'true'],
+  ]
+  for (const [key, value] of defaults) {
+    db.prepare(
+      `INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(key) DO NOTHING`,
+    ).run(key, value, now)
+  }
+}
+
+export function getAppSetting(db: DatabaseSync, key: string): string | null {
+  const row = db.prepare('SELECT value FROM app_settings WHERE key = ?').get(key) as
+    | { value: string }
+    | undefined
+  return row?.value ?? null
+}
+
+export function setAppSetting(db: DatabaseSync, key: string, value: string): void {
+  const now = new Date().toISOString()
+  db.prepare(
+    `INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+  ).run(key, value, now)
+}
+
+function reassignLegacyWorkspace(db: DatabaseSync, ownerId: string): void {
+  const legacy = 'default'
+  for (const table of ['customers', 'properties', 'receipts']) {
+    db.prepare(`UPDATE ${table} SET workspace_id = ? WHERE workspace_id = ?`).run(ownerId, legacy)
+  }
+  db.prepare(
+    `INSERT OR IGNORE INTO settings (workspace_id, profile, key, value, updated_at)
+     SELECT ?, profile, key, value, updated_at FROM settings WHERE workspace_id = ?`,
+  ).run(ownerId, legacy)
+  db.prepare(`DELETE FROM settings WHERE workspace_id = ?`).run(legacy)
+  db.prepare(
+    `INSERT OR IGNORE INTO receipt_sequences (workspace_id, profile, year, prefix, next_number, updated_at)
+     SELECT ?, profile, year, prefix, next_number, updated_at FROM receipt_sequences WHERE workspace_id = ?`,
+  ).run(ownerId, legacy)
+  db.prepare(`DELETE FROM receipt_sequences WHERE workspace_id = ?`).run(legacy)
 }

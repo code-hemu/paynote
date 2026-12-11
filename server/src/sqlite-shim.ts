@@ -1,4 +1,4 @@
-import { DatabaseSync } from 'node:sqlite'
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 
 type Bind = unknown[] | Record<string, unknown> | undefined
 
@@ -60,8 +60,8 @@ function normalizeBind(bind?: { bind?: Bind } | Bind): Bind {
   return bind as Bind
 }
 
-function toArgs(bind: Bind): unknown[] {
+function toArgs(bind: Bind): SQLInputValue[] {
   if (bind === undefined) return []
-  if (Array.isArray(bind)) return bind
-  return [bind]
+  if (Array.isArray(bind)) return bind as SQLInputValue[]
+  return [bind as unknown as SQLInputValue]
 }

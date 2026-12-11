@@ -49,12 +49,19 @@ describe('database errors', () => {
       code: 'CUSTOM',
       message: 'Custom',
     })
+    const corrupt = deserializeError({
+      name: 'DatabaseCorruptError',
+      code: 'DB_CORRUPT',
+      message: 'Corrupt',
+    })
 
     expect(unsupported).toBeInstanceOf(DbUnsupportedError)
     expect(init.code).toBe('DB_INIT')
     expect(init.message).toBe('Init failed')
     expect(fallback.code).toBe('CUSTOM')
     expect(fallback).toBeInstanceOf(DbError)
+    expect(corrupt.code).toBe('DB_CORRUPT')
+    expect(corrupt).toBeInstanceOf(DbError)
   })
 
   it('maps SQLite constraints to typed errors', () => {

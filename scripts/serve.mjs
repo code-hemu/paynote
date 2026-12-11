@@ -93,12 +93,8 @@ function createProxy(apiProxy) {
   }
 }
 
-function createHandler(apiProxy) {
-  const proxyApi = createProxy(apiProxy)
-
+export function createStaticHandler() {
   return (request, response) => {
-    if (proxyApi(request, response)) return
-
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       response.writeHead(405, { Allow: 'GET, HEAD' })
       response.end()
@@ -143,6 +139,16 @@ function createHandler(apiProxy) {
   }
 }
 
+function createHandler(apiProxy) {
+  const proxyApi = createProxy(apiProxy)
+  const serveStatic = createStaticHandler()
+
+  return (request, response) => {
+    if (proxyApi(request, response)) return
+    serveStatic(request, response)
+  }
+}
+
 export function startWebServer(options = {}) {
   const requestedPort = Number(options.port ?? process.env.PORT ?? 3000)
   const listenPort = Number.isInteger(requestedPort) && requestedPort > 0 ? requestedPort : 3000
@@ -152,8 +158,9 @@ export function startWebServer(options = {}) {
   const server = createServer(createHandler(apiProxy))
 
   server.listen(listenPort, listenHost, () => {
+    const urlHost = listenHost === '0.0.0.0' || listenHost === '::' ? '127.0.0.1' : listenHost
     console.log(`PayNote: serving ${root}`)
-    console.log(`PayNote: http://${listenHost}:${listenPort}`)
+    console.log(`PayNote: http://${urlHost}:${listenPort}`)
     if (apiProxy) console.log(`PayNote: proxying /api -> ${apiProxy}`)
   })
 

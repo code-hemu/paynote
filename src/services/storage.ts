@@ -6,7 +6,7 @@ import { getAppMode } from './app-mode.ts'
 import { getDatabaseClient } from './database.ts'
 
 function getStorageLocation(): string {
-  return SECURE_DATABASE_PATH
+  return getAppMode() === 'selfhosted' ? 'Server database' : SECURE_DATABASE_PATH
 }
 
 export const STORAGE_LOCATION = getStorageLocation()
@@ -16,7 +16,7 @@ export function getAppInfo(): AppInfo {
     appName: 'PayNote',
     appVersion: typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.1.0',
     platform: navigator.platform || 'Web browser',
-    storageType: STORAGE_TYPE,
+    storageType: getAppMode() === 'selfhosted' ? 'SQLite (server)' : STORAGE_TYPE,
     schemaVersion: LATEST_SCHEMA_VERSION,
   }
 }

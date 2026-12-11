@@ -20,7 +20,7 @@ concurrency:
 
 env:
   # Offline mode: all data stays in the browser. No API or secrets involved.
-  VITE_PAYNOTE_MODE: offline
+          PAYNOTE_MODE: offline
   # Project site base path (https://<owner>.github.io/paynote/). Assets are
   # emitted with relative "./" URLs, so this also works under a custom domain.
   GITHUB_PAGES_BASE_PATH: /paynote/
@@ -50,7 +50,7 @@ jobs:
       - name: Build frontend (offline mode)
         run: npm run build
         env:
-          VITE_PAYNOTE_MODE: offline
+  PAYNOTE_MODE: offline
 
       - name: Verify base-path-safe output
         run: |

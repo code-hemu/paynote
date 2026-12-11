@@ -167,7 +167,7 @@ export class RemoteDataStore implements DataStore {
       method: 'POST',
       credentials: 'include',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ method, params }),
+      body: JSON.stringify({ method, params, profile: this.profile }),
     })
 
     let payload: RpcResponse
@@ -179,9 +179,13 @@ export class RemoteDataStore implements DataStore {
     }
 
     if (!response.ok || !payload.ok) {
-      throw new DbClientError(
-        payload.error?.message ?? `Server request failed (${response.status}).`,
-      )
+      const err = payload.error
+      const message = typeof err === 'string'
+        ? err
+        : err && typeof err === 'object' && typeof (err as { message?: unknown }).message === 'string'
+          ? (err as { message: string }).message
+          : `Server request failed (${response.status}).`
+      throw new DbClientError(message)
     }
 
     return payload.result as DbMethodMap[M]['result']

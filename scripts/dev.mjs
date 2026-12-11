@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 import { serve } from 'guchho'
 
-import { buildOptions } from './build-options.mjs'
+import { createBuildOptions } from './build.mjs'
 
 const host = '127.0.0.1'
 const port = 5173
@@ -18,7 +18,7 @@ function copyPwaFiles() {
 
 const server = await serve({
   build: {
-    ...buildOptions,
+    ...createBuildOptions(),
     outdir,
   },
   server: {

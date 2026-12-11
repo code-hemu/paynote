@@ -20,7 +20,6 @@ interface Fixture {
   errorPanel: FakeElement
   errorMessage: FakeElement
   sheet: FakeElement
-  pinScreen: FakeElement
   appShell: FakeElement
 }
 
@@ -35,7 +34,6 @@ function createFixture(): Fixture {
     new FakeElement({ sharedReceiptErrorMessage: '' }),
   )
   const sheet = document.add(new FakeElement({ sharedReceiptSheet: '' }))
-  const pinScreen = document.add(new FakeElement({ pinScreen: '' }))
   const appShell = document.add(new FakeElement({ appShell: '' }))
 
   root.hidden = true
@@ -49,7 +47,6 @@ function createFixture(): Fixture {
     errorPanel,
     errorMessage,
     sheet,
-    pinScreen,
     appShell,
   }
 }
@@ -106,7 +103,6 @@ describe('shared receipt page', () => {
     )
 
     expect(fixture.root.hidden).toBe(false)
-    expect(fixture.pinScreen.hidden).toBe(true)
     expect(fixture.appShell.hidden).toBe(true)
     expect(fixture.loading.hidden).toBe(true)
     expect(fixture.errorPanel.hidden).toBe(true)
@@ -132,7 +128,6 @@ describe('shared receipt page', () => {
     )
 
     expect(fixture.root.hidden).toBe(false)
-    expect(fixture.pinScreen.hidden).toBe(true)
     expect(fixture.loading.hidden).toBe(true)
     expect(fixture.errorPanel.hidden).toBe(false)
     expect(fixture.errorMessage.textContent).toContain(

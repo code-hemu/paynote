@@ -9,12 +9,13 @@ for (const f of [p, p + '-wal', p + '-shm']) {
 
 const opened = openServerDb(p)
 const store = new ServerStore(opened.db, p)
-store.init('business')
-const customer = store.createCustomer({ fullName: 'Smoke Customer', phone: '123' }) as any
-const receipt = store.createReceipt({ receiptType: 'rent', customerId: customer.id, amountPaise: 5000, paymentMethod: 'cash', receiptDate: '2026-01-02' }) as any
-const backup = store.exportBackup() as any
-store.deleteAllData()
-const restored = store.restoreBackup(backup, 'replace') as any
+const ctx = { userId: 'smoke-user', profile: 'business' } as const
+store.init(ctx)
+const customer = store.createCustomer(ctx, { fullName: 'Smoke Customer', phone: '123' }) as any
+const receipt = store.createReceipt(ctx, { receiptType: 'rent', customerId: customer.id, amountPaise: 5000, paymentMethod: 'cash', receiptDate: '2026-01-02' }) as any
+const backup = store.exportBackup(ctx) as any
+store.deleteAllData(ctx)
+const restored = store.restoreBackup(ctx, backup, 'replace') as any
 if (!receipt.receiptNumber || restored.receipts !== 1) {
   throw new Error('Smoke test failed')
 }

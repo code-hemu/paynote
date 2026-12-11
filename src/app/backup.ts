@@ -5,19 +5,26 @@ import {
   type RestoreMode,
   type RestoreSummary,
 } from '../domain/backup.ts'
+import { getAppMode, type AppMode } from '../services/app-mode.ts'
 import * as backupService from '../services/backup.ts'
-import { pinService } from '../services/pin.ts'
 import { listReceipts } from '../services/receipts.ts'
 import { downloadTextFile, timestampedFilename, toCsv } from '../utils/csv.ts'
 import { formatBytes, formatDate } from '../utils/format.ts'
 
 const MAX_BACKUP_BYTES = 50 * 1024 * 1024
+const DELETE_CONFIRMATION = 'DELETE'
 
 export interface BackupDeps {
   exportBackup?: typeof backupService.exportBackup
   restoreBackup?: typeof backupService.restoreBackup
   deleteAllData?: typeof backupService.deleteAllData
-  verifyPin?: (pin: string) => Promise<boolean>
+  mode?: AppMode
+}
+
+export function deleteConfirmationError(_mode: AppMode, value: string): string | null {
+  return value.trim().toUpperCase() === DELETE_CONFIRMATION
+    ? null
+    : `Type ${DELETE_CONFIRMATION} to confirm.`
 }
 
 export interface BackupController {
@@ -47,14 +54,10 @@ interface BackupElements {
   errorMessage: HTMLElement
   statusLine: HTMLElement
   csvButton: HTMLButtonElement | null
-  pinModal: HTMLElement
-  pinForm: HTMLFormElement
-  pinInput: HTMLInputElement
-  pinError: HTMLElement
-  pinSubmit: HTMLButtonElement
-  pinCancel: HTMLButtonElement
   deleteModal: HTMLElement
   deleteForm: HTMLFormElement
+  deleteLabel: HTMLElement
+  deleteDescription: HTMLElement
   deleteInput: HTMLInputElement
   deleteError: HTMLElement
   deleteSubmit: HTMLButtonElement
@@ -88,14 +91,10 @@ function queryElements(doc: Document): BackupElements {
     errorMessage: doc.querySelector<HTMLElement>('[data-backup-error-message]')!,
     statusLine: doc.querySelector<HTMLElement>('[data-backup-status-line]')!,
     csvButton: doc.querySelector<HTMLButtonElement>('[data-backup-csv]'),
-    pinModal: doc.querySelector<HTMLElement>('[data-backup-pin-modal]')!,
-    pinForm: doc.querySelector<HTMLFormElement>('[data-backup-pin-form]')!,
-    pinInput: doc.querySelector<HTMLInputElement>('[data-backup-pin-input]')!,
-    pinError: doc.querySelector<HTMLElement>('[data-backup-pin-error]')!,
-    pinSubmit: doc.querySelector<HTMLButtonElement>('[data-backup-pin-submit]')!,
-    pinCancel: doc.querySelector<HTMLButtonElement>('[data-backup-pin-cancel]')!,
     deleteModal: doc.querySelector<HTMLElement>('[data-backup-delete-modal]')!,
     deleteForm: doc.querySelector<HTMLFormElement>('[data-backup-delete-form]')!,
+    deleteLabel: doc.querySelector<HTMLElement>('[data-backup-delete-label]')!,
+    deleteDescription: doc.querySelector<HTMLElement>('[data-backup-delete-description]')!,
     deleteInput: doc.querySelector<HTMLInputElement>('[data-backup-delete-input]')!,
     deleteError: doc.querySelector<HTMLElement>('[data-backup-delete-error]')!,
     deleteSubmit: doc.querySelector<HTMLButtonElement>('[data-backup-delete-submit]')!,
@@ -120,7 +119,7 @@ export function createBackupPage(
   const exportBackup = deps.exportBackup ?? backupService.exportBackup
   const restoreBackup = deps.restoreBackup ?? backupService.restoreBackup
   const deleteAllData = deps.deleteAllData ?? backupService.deleteAllData
-  const verifyPin = deps.verifyPin ?? pinService.verifyPin
+  const appMode = deps.mode ?? getAppMode()
 
   let selected: BackupFile | null = null
   let selectedName = ''
@@ -159,34 +158,19 @@ export function createBackupPage(
     return ([...elements.mode].find((input) => input.checked)?.value ?? 'merge') as RestoreMode
   }
 
-  function setPinError(message: string) {
-    elements.pinError.hidden = message === ''
-    elements.pinError.textContent = message
+  function configureDeleteDialog() {
+    elements.deleteLabel.textContent = `Type ${DELETE_CONFIRMATION}`
+    elements.deleteDescription.textContent =
+      `This permanently deletes every customer, property, receipt, and setting from both Individual and Business. Type ${DELETE_CONFIRMATION} to confirm. This cannot be undone.`
+    elements.deleteInput.type = 'text'
+    elements.deleteInput.removeAttribute('inputmode')
+    elements.deleteInput.removeAttribute('pattern')
+    elements.deleteInput.maxLength = DELETE_CONFIRMATION.length
+    elements.deleteInput.autocomplete = 'off'
   }
 
-  function setPinBusy(value: boolean) {
-    elements.pinInput.disabled = value
-    elements.pinSubmit.disabled = value
-    elements.pinCancel.disabled = value
-  }
-
-  function openPinDialog() {
-    if (busy) {
-      return
-    }
-
-    elements.pinInput.value = ''
-    setPinError('')
-    setPinBusy(false)
-    elements.pinModal.hidden = false
-    elements.pinInput.focus()
-  }
-
-  function closePinDialog() {
-    elements.pinModal.hidden = true
-    elements.pinInput.value = ''
-    setPinError('')
-    setPinBusy(false)
+  function handleExportClick() {
+    void downloadBackup()
   }
 
   async function downloadBackup() {
@@ -211,40 +195,7 @@ export function createBackupPage(
     }
   }
 
-  async function handlePinSubmit(event?: Event) {
-    event?.preventDefault()
 
-    if (busy) {
-      return
-    }
-
-    const pin = elements.pinInput.value
-
-    if (!pin) {
-      setPinError('Enter your PIN.')
-      elements.pinInput.focus()
-      return
-    }
-
-    setPinBusy(true)
-    setPinError('')
-
-    try {
-      if (!(await verifyPin(pin))) {
-        setPinError('Incorrect PIN. Try again.')
-        elements.pinInput.value = ''
-        elements.pinInput.focus()
-        return
-      }
-
-      closePinDialog()
-      await downloadBackup()
-    } catch (error) {
-      setPinError(errorMessage(error))
-    } finally {
-      setPinBusy(false)
-    }
-  }
 
   async function readFile(file: File) {
     if (file.size > MAX_BACKUP_BYTES) {
@@ -377,12 +328,12 @@ export function createBackupPage(
     }
   }
 
-  function setDeletePinError(message: string) {
+  function setDeleteError(message: string) {
     elements.deleteError.hidden = message === ''
     elements.deleteError.textContent = message
   }
 
-  function setDeletePinBusy(value: boolean) {
+  function setDeleteBusy(value: boolean) {
     elements.deleteInput.disabled = value
     elements.deleteSubmit.disabled = value
     elements.deleteCancel.disabled = value
@@ -394,8 +345,8 @@ export function createBackupPage(
     }
 
     elements.deleteInput.value = ''
-    setDeletePinError('')
-    setDeletePinBusy(false)
+    setDeleteError('')
+    setDeleteBusy(false)
     elements.deleteModal.hidden = false
     elements.deleteInput.focus()
   }
@@ -403,8 +354,8 @@ export function createBackupPage(
   function closeDeleteDialog() {
     elements.deleteModal.hidden = true
     elements.deleteInput.value = ''
-    setDeletePinError('')
-    setDeletePinBusy(false)
+    setDeleteError('')
+    setDeleteBusy(false)
   }
 
   async function deleteWorkspace() {
@@ -427,38 +378,32 @@ export function createBackupPage(
     }
   }
 
-  async function handleDeletePinSubmit(event?: Event) {
+  async function handleDeleteSubmit(event?: Event) {
     event?.preventDefault()
 
     if (busy) {
       return
     }
 
-    const pin = elements.deleteInput.value
+    const value = elements.deleteInput.value
+    const validationError = deleteConfirmationError(appMode, value)
 
-    if (!pin) {
-      setDeletePinError('Enter your PIN.')
+    if (validationError) {
+      setDeleteError(validationError)
       elements.deleteInput.focus()
       return
     }
 
-    setDeletePinBusy(true)
-    setDeletePinError('')
+    setDeleteBusy(true)
+    setDeleteError('')
 
     try {
-      if (!(await verifyPin(pin))) {
-        setDeletePinError('Incorrect PIN. Try again.')
-        elements.deleteInput.value = ''
-        elements.deleteInput.focus()
-        return
-      }
-
       closeDeleteDialog()
       await deleteWorkspace()
     } catch (error) {
-      setDeletePinError(errorMessage(error))
+      setDeleteError(errorMessage(error))
     } finally {
-      setDeletePinBusy(false)
+      setDeleteBusy(false)
     }
   }
 
@@ -502,30 +447,25 @@ export function createBackupPage(
     void refresh()
   }
 
-  const handlePinSubmitEvent = (event: Event) => {
-    void handlePinSubmit(event)
+  const handleDeleteSubmitEvent = (event: Event) => {
+    void handleDeleteSubmit(event)
   }
-  const handlePinInput = () => {
-    setPinError('')
+  const handleDeleteInput = () => {
+    setDeleteError('')
   }
-  const handleDeletePinSubmitEvent = (event: Event) => {
-    void handleDeletePinSubmit(event)
-  }
-  const handleDeletePinInput = () => {
-    setDeletePinError('')
+  const handleDeleteCancelEvent = () => {
+    closeDeleteDialog()
   }
 
-  elements.exportButton.addEventListener('click', openPinDialog)
-  elements.pinForm.addEventListener('submit', handlePinSubmitEvent)
-  elements.pinInput.addEventListener('input', handlePinInput)
-  elements.pinCancel.addEventListener('click', closePinDialog)
+  configureDeleteDialog()
+  elements.exportButton.addEventListener('click', handleExportClick)
   elements.fileInput.addEventListener('change', handleFileChange)
   elements.restoreButton.addEventListener('click', () => void handleRestore())
   elements.clearButton?.addEventListener('click', handleClear)
   const handleDeleteAllClick = () => openDeleteDialog()
   elements.deleteAllButton?.addEventListener('click', handleDeleteAllClick)
-  elements.deleteForm.addEventListener('submit', handleDeletePinSubmitEvent)
-  elements.deleteInput.addEventListener('input', handleDeletePinInput)
+  elements.deleteForm.addEventListener('submit', handleDeleteSubmitEvent)
+  elements.deleteInput.addEventListener('input', handleDeleteInput)
   elements.deleteCancel.addEventListener('click', closeDeleteDialog)
   elements.dropZone.addEventListener('dragover', handleDragOver)
   elements.dropZone.addEventListener('dragleave', handleDragLeave)
@@ -588,25 +528,23 @@ export function createBackupPage(
   setBusy(false)
 
   async function refresh() {
-    elements.exportStatus.textContent = 'Exports include customers, properties, receipts, a receipt CSV, settings, and receipt numbering. You will be asked for your PIN to download a backup.'
+    elements.exportStatus.textContent = 'Exports include customers, properties, receipts, a receipt CSV, settings, and receipt numbering.'
     return Promise.resolve()
   }
 
   return {
     refresh,
     destroy() {
-      elements.exportButton.removeEventListener('click', openPinDialog)
-      elements.pinForm.removeEventListener('submit', handlePinSubmitEvent)
-      elements.pinInput.removeEventListener('input', handlePinInput)
-      elements.pinCancel.removeEventListener('click', closePinDialog)
-      elements.deleteForm.removeEventListener('submit', handleDeletePinSubmitEvent)
-      elements.deleteInput.removeEventListener('input', handleDeletePinInput)
-      elements.deleteCancel.removeEventListener('click', closeDeleteDialog)
+      elements.exportButton.removeEventListener('click', handleExportClick)
+      elements.deleteForm.removeEventListener('submit', handleDeleteSubmitEvent)
+      elements.deleteInput.removeEventListener('input', handleDeleteInput)
+      elements.deleteCancel.removeEventListener('click', handleDeleteCancelEvent)
       elements.fileInput.removeEventListener('change', handleFileChange)
       elements.dropZone.removeEventListener('dragover', handleDragOver)
       elements.dropZone.removeEventListener('dragleave', handleDragLeave)
       elements.dropZone.removeEventListener('drop', handleDrop)
       elements.deleteAllButton?.removeEventListener('click', handleDeleteAllClick)
+      elements.csvButton?.removeEventListener('click', () => void handleCsv())
       view?.removeEventListener('paynote:profile-changed', handleProfileChanged)
     },
   }

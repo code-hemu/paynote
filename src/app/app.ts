@@ -6,7 +6,7 @@ import {
 import type { AppInfo, StorageHealth } from '../types/system.ts'
 import { formatBytes, formatSchemaVersion } from '../utils/format.ts'
 
-import { findNavItem, normalizePath } from './navigation.ts'
+import { canAccessPath, defaultPathForRole, findNavItem, isAdminPath, normalizePath, type AppRole } from './navigation.ts'
 
 const REFRESH_INTERVAL_MS = 30_000
 const LOW_SPACE_RATIO = 0.85
@@ -30,6 +30,7 @@ export interface PayNoteApp {
 export function createApp(
   doc: Document = document,
   storage: AppStorage = defaultStorage,
+  role: AppRole = 'user',
 ): PayNoteApp {
   const view = doc.defaultView ?? window
   const pages = [...doc.querySelectorAll<HTMLElement>('[data-route]')]
@@ -61,7 +62,11 @@ export function createApp(
   }
 
   function renderPath(value: string) {
-    const path = normalizePath(value)
+    const requested = normalizePath(value)
+    const path = canAccessPath(role, requested) ? requested : defaultPathForRole(role)
+    if (path !== requested) {
+      view.location.hash = path
+    }
     const page =
       pages.find((element) => element.dataset.route === path) ??
       pages.find((element) => element.dataset.routeAlias === path) ??
@@ -73,22 +78,22 @@ export function createApp(
 
     for (const link of navLinks) {
       const linkPath = normalizePath(link.getAttribute('href') ?? '')
-
-      if (linkPath === path) {
+      const current = linkPath === path || (linkPath === '/admin' && role === 'admin' && isAdminPath(path) && path !== '/admin' && link.dataset.navGroup === 'admin')
+      if (current) {
         link.setAttribute('aria-current', 'page')
       } else {
         link.removeAttribute('aria-current')
       }
     }
 
-    const navItem = findNavItem(path)
-    const title = navItem?.label ?? 'Page not found'
+    const navItem = findNavItem(path, role)
+    const title = navItem?.label ?? (role === 'admin' ? 'Admin' : 'Page not found')
 
     if (sectionTitle) {
       sectionTitle.textContent = title
     }
 
-    doc.title = path === '/' ? 'PayNote' : `${title} · PayNote`
+    doc.title = path === defaultPathForRole(role) ? (role === 'admin' ? 'Admin · PayNote' : 'PayNote') : `${title} · PayNote`
   }
 
   function setStatus(
@@ -250,12 +255,11 @@ export function createApp(
 
   function navigate(path: string) {
     const nextPath = normalizePath(path)
-
-    if (normalizePath(view.location.hash) !== nextPath) {
-      view.location.hash = nextPath
+    const safe = canAccessPath(role, nextPath) ? nextPath : defaultPathForRole(role)
+    if (normalizePath(view.location.hash) !== safe) {
+      view.location.hash = safe
     }
-
-    renderPath(nextPath)
+    renderPath(safe)
   }
 
   view.addEventListener('hashchange', handleHashChange)
@@ -269,7 +273,7 @@ export function createApp(
     void refreshStatus()
   }, REFRESH_INTERVAL_MS)
 
-  renderPath(view.location.hash || '/')
+  renderPath(view.location.hash || defaultPathForRole(role))
   void refreshStatus()
 
   return {

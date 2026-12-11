@@ -128,6 +128,8 @@ export function deserializeError(payload: DbErrorPayload): DbError {
   switch (payload.code) {
     case 'DB_UNSUPPORTED':
       return new DbUnsupportedError(payload.message)
+    case 'DB_CORRUPT':
+      return new DbError(payload.message, 'DB_CORRUPT')
     case 'DB_BUSY':
       return new DbBusyError(payload.message)
     case 'DB_INIT':

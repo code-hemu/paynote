@@ -76,6 +76,7 @@ import {
   type DbInitResult,
   type DbRequest,
 } from './protocol.ts'
+import { isSqliteDatabase } from './sqlite-format.ts'
 
 interface WorkerScope {
   postMessage(message: unknown): void
@@ -184,12 +185,6 @@ async function initializeDatabase(
   profile: DbProfile,
   key: Uint8Array | undefined,
 ): Promise<DbInitResult> {
-  if (!key || key.length !== AES_KEY_BYTES) {
-    throw new DbValidationError(
-      'Unlock PayNote before opening the encrypted database.',
-    )
-  }
-
   setDatabaseProfile(profile)
   activeConfig = databaseConfigFor(profile)
   await acquireDatabaseLock(activeConfig.lock)
@@ -199,7 +194,7 @@ async function initializeDatabase(
       locateFile: () => wasmUrl,
     })
     sqlite3Runtime = sqlite3
-    aesKey = await importAesKey(key, ['encrypt', 'decrypt'])
+    aesKey = key && key.length === AES_KEY_BYTES ? await importAesKey(key, ['encrypt', 'decrypt']) : null
 
     const stored = await readStoredDatabase()
     const legacy = stored ? null : await readLegacyDatabase(sqlite3, activeConfig)
@@ -214,7 +209,21 @@ async function initializeDatabase(
         DATABASE_AAD,
       )
       importDatabaseBytes(sqlite3, db, bytes)
+    } else if (stored && !aesKey) {
+      // No-key mode only supports unencrypted raw-db storage.
+      // Existing PIN-encrypted databases cannot be opened without a PIN.
+      if (!isSqliteDatabase(stored.ciphertext)) {
+        throw new DbUnsupportedError(
+          'This workspace was encrypted with a PIN. PIN protection was removed; erase the old local data to continue.',
+        )
+      }
+      importDatabaseBytes(sqlite3, db, stored.ciphertext)
     } else if (legacy?.bytes) {
+      if (!isSqliteDatabase(legacy.bytes)) {
+        throw new DbUnsupportedError(
+          'The old local workspace is not a readable SQLite database. Erase the old local data to continue.',
+        )
+      }
       importDatabaseBytes(sqlite3, db, legacy.bytes)
     }
 
@@ -428,10 +437,8 @@ function persistDatabase(): Promise<void> {
   const key = aesKey
   const sqlite3 = sqlite3Runtime
 
-  if (!db || !key || !sqlite3) {
-    return Promise.reject(
-      new Error('The encrypted database is not unlocked.'),
-    )
+  if (!db || !sqlite3) {
+    return Promise.reject(new Error('The local database is not open.'))
   }
 
   const write = persistQueue
@@ -442,8 +449,13 @@ function persistDatabase(): Promise<void> {
       }
 
       const bytes = sqlite3.capi.sqlite3_js_db_export(databasePointer(db))
-      const encrypted = await encryptBytes(key, bytes, DATABASE_AAD)
-      await writeStoredDatabase(encrypted.iv, encrypted.ciphertext)
+      if (key) {
+        const encrypted = await encryptBytes(key, bytes, DATABASE_AAD)
+        await writeStoredDatabase(encrypted.iv, encrypted.ciphertext)
+      } else {
+        // No PIN/key mode: store raw sqlite bytes (iv unused).
+        await writeStoredDatabase(new Uint8Array(12), bytes)
+      }
     })
 
   persistQueue = write

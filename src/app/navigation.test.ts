@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@guchho/test'
 
-import { findNavItem, navigation, normalizePath } from './navigation.ts'
+import { adminNavigation, canAccessPath, defaultPathForRole, findNavItem, normalizePath, userNavigation } from './navigation.ts'
 
 describe('normalizePath', () => {
   it('normalizes hash and plain paths', () => {
@@ -13,8 +13,8 @@ describe('normalizePath', () => {
 })
 
 describe('navigation', () => {
-  it('contains every primary destination', () => {
-    expect(navigation.map((item) => item.label)).toEqual([
+  it('contains the user destinations', () => {
+    expect(userNavigation.map((item) => item.label)).toEqual([
       'Dashboard',
       'New Receipt',
       'Receipt History',
@@ -26,8 +26,25 @@ describe('navigation', () => {
     ])
   })
 
-  it('finds navigation items by path', () => {
-    expect(findNavItem('#/reports')?.label).toBe('Reports')
-    expect(findNavItem('/missing')).toBeUndefined()
+  it('contains the admin destinations', () => {
+    expect(adminNavigation.map((item) => item.label)).toEqual([
+      'Admin Dashboard',
+      'User Management',
+      'Create User',
+      'Access Control',
+      'Registration Settings',
+      'Audit Logs',
+      'System Settings',
+    ])
+  })
+
+  it('enforces role access', () => {
+    expect(canAccessPath('user', '/')).toBe(true)
+    expect(canAccessPath('user', '/admin')).toBe(false)
+    expect(canAccessPath('admin', '/admin/users')).toBe(true)
+    expect(canAccessPath('admin', '/receipts')).toBe(false)
+    expect(defaultPathForRole('admin')).toBe('/admin')
+    expect(defaultPathForRole('user')).toBe('/')
+    expect(findNavItem('#/admin/audit', 'admin')?.label).toBe('Audit Logs')
   })
 })

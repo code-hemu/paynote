@@ -1,15 +1,29 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
+import { trustProxy } from './security.ts'
+
+export function effectiveHost(req: IncomingMessage): string | undefined {
+  if (trustProxy()) {
+    const forwarded = req.headers['x-forwarded-host']
+    const host = typeof forwarded === 'string' ? forwarded.split(',')[0]?.trim() : ''
+    if (host) return host
+  }
+
+  return req.headers.host
+}
+
 export function corsHeaders(req: IncomingMessage): Record<string, string> {
   const origin = process.env.PAYNOTE_CORS_ORIGIN
   const reqOrigin = req.headers.origin
   if (!origin || !reqOrigin) return {}
-  if (origin !== '*' && origin !== reqOrigin) return {}
+  // Credentialed CORS requires an explicit origin. A wildcard ("*") is unsafe
+  // with cookies, so refuse to emit CORS headers for it.
+  if (origin === '*' || origin !== reqOrigin) return {}
   return {
     'access-control-allow-origin': reqOrigin,
     'access-control-allow-credentials': 'true',
     'access-control-allow-headers': 'content-type,x-paynote-csrf',
-    'access-control-allow-methods': 'GET,POST,OPTIONS',
+    'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
     vary: 'Origin',
   }
 }
@@ -18,8 +32,9 @@ export function assertSameOrigin(req: IncomingMessage): void {
   const origin = req.headers.origin
   if (!origin) return
   const allowed = process.env.PAYNOTE_CORS_ORIGIN
-  if (allowed && (allowed === '*' || allowed === origin)) return
-  const host = req.headers.host
+  // A wildcard must not bypass the same-origin check for state-changing requests.
+  if (allowed && allowed !== '*' && allowed === origin) return
+  const host = effectiveHost(req)
   if (!host) return
   try {
     const u = new URL(origin)
@@ -42,15 +57,25 @@ export function json(res: ServerResponse, status: number, body: unknown, extra: 
   res.end(JSON.stringify(body))
 }
 
+const MAX_BODY_BYTES = 5 * 1024 * 1024
+
 export async function readJson<T>(req: IncomingMessage): Promise<T> {
-  const chunks: Buffer[] = []
-  for await (const chunk of req) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
-  }
-  const raw = Buffer.concat(chunks).toString('utf8').trim()
-  if (raw.length > 5 * 1024 * 1024) {
+  const declared = Number(req.headers['content-length'] ?? '0')
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
     throw new Error('Request body too large.')
   }
+
+  const chunks: Buffer[] = []
+  let total = 0
+  for await (const chunk of req) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+    total += buffer.length
+    if (total > MAX_BODY_BYTES) {
+      throw new Error('Request body too large.')
+    }
+    chunks.push(buffer)
+  }
+  const raw = Buffer.concat(chunks).toString('utf8').trim()
   if (!raw) {
     return {} as T
   }

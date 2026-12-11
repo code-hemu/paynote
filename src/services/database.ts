@@ -20,7 +20,7 @@ function createDataStore(): DataStore {
 
   if (mode === 'selfhosted') {
     const env = (import.meta as unknown as { env?: Record<string, unknown> }).env
-    const baseUrl = typeof env?.VITE_PAYNOTE_API_BASE === 'string' ? env.VITE_PAYNOTE_API_BASE : ''
+    const baseUrl = typeof env?.PAYNOTE_API_BASE === 'string' ? env.PAYNOTE_API_BASE : ''
     return new RemoteDataStore({ baseUrl })
   }
 

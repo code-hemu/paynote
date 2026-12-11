@@ -20,12 +20,14 @@ export async function openSharedReceipt(
     '[data-shared-receipt-error-message]',
   )
   const sheet = required<HTMLElement>(doc, '[data-shared-receipt-sheet]')
-  const pinScreen = doc.querySelector<HTMLElement>('[data-pin-screen]')
+  const userShell = doc.querySelector<HTMLElement>('[data-user-shell]') ?? doc.querySelector<HTMLElement>('[data-app-shell]')
   const appShell = doc.querySelector<HTMLElement>('[data-app-shell]')
 
-  if (pinScreen) {
-    pinScreen.hidden = true
+  if (userShell) {
+    userShell.hidden = true
   }
+  const adminShell = doc.querySelector<HTMLElement>('[data-admin-shell]')
+  if (adminShell) adminShell.hidden = true
 
   if (appShell) {
     appShell.hidden = true

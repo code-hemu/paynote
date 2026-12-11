@@ -83,6 +83,20 @@
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path>
           <path d="m9 12 2 2 4-4"></path>
         </symbol>
+        <symbol id="icon-lock" viewBox="0 0 24 24">
+          <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </symbol>
+        <symbol id="icon-eye" viewBox="0 0 24 24">
+          <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </symbol>
+        <symbol id="icon-eye-off" viewBox="0 0 24 24">
+          <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
+          <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
+          <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
+          <path d="m2 2 20 20"></path>
+        </symbol>
         <symbol id="icon-monitor" viewBox="0 0 24 24">
           <rect x="2" y="3" width="20" height="14" rx="2"></rect>
           <path d="M8 21h8M12 17v4"></path>
@@ -106,6 +120,11 @@
         <symbol id="icon-check" viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="9"></circle>
           <path d="m8 12 3 3 5-6"></path>
+        </symbol>
+        <symbol id="icon-logout" viewBox="0 0 24 24">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          <path d="m16 17 5-5-5-5"></path>
+          <path d="M21 12H9"></path>
         </symbol>
         <symbol id="icon-file-question" viewBox="0 0 24 24">
           <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2Z"></path>
@@ -153,199 +172,7 @@
       </div>
     </section>
 
-    <section class="pin-screen" data-pin-screen aria-labelledby="pin-title">
-      <div class="pin-card">
-        <div class="pin-brand">
-          <span class="brand-mark">
-            <svg class="icon" aria-hidden="true"><use href="#icon-receipt"></use></svg>
-          </span>
-          <span class="brand-copy">
-            <strong>PayNote</strong>
-            <small>Receipts &amp; Payments</small>
-          </span>
-        </div>
-
-        <div class="pin-panel" data-pin-panel>
-          <div class="pin-heading">
-            <h1 class="pin-title" id="pin-title" data-pin-title>Enter your PIN</h1>
-            <p class="pin-description" data-pin-description>
-              Unlock PayNote to reach the records stored on this device.
-            </p>
-          </div>
-
-          <p class="notice" data-pin-notice role="status" hidden></p>
-
-          <form class="form pin-form" data-pin-setup-form novalidate hidden>
-            <label class="field">
-              <span class="field-label">New PIN</span>
-              <input
-                class="input pin-input"
-                type="password"
-                inputmode="numeric"
-                pattern="[0-9]*"
-                maxlength="4"
-                autocomplete="new-password"
-                data-pinsetup-input="pin"
-              />
-              <span class="field-error" data-pinsetup-field-error="pin" hidden></span>
-            </label>
-            <label class="field">
-              <span class="field-label">Confirm PIN</span>
-              <input
-                class="input pin-input"
-                type="password"
-                inputmode="numeric"
-                pattern="[0-9]*"
-                maxlength="4"
-                autocomplete="new-password"
-                data-pinsetup-input="confirmPin"
-              />
-              <span
-                class="field-error"
-                data-pinsetup-field-error="confirmPin"
-                hidden
-              ></span>
-            </label>
-            <p class="form-error" data-pinsetup-form-error role="alert" hidden></p>
-            <button
-              class="button button-primary pin-submit"
-              type="submit"
-              data-pin-setup-submit
-            >
-              Set PIN
-            </button>
-            <p class="pin-hint">
-              Keep this PIN somewhere safe. It protects the encryption key for your
-              records. If you forget it, the data cannot be recovered.
-            </p>
-          </form>
-
-          <form class="form pin-form" data-pin-unlock-form novalidate hidden>
-            <label class="field">
-              <span class="field-label">PIN</span>
-              <input
-                class="input pin-input"
-                type="password"
-                inputmode="numeric"
-                pattern="[0-9]*"
-                maxlength="4"
-                autocomplete="current-password"
-                data-pinunlock-input="pin"
-              />
-              <span
-                class="field-error"
-                data-pinunlock-field-error="pin"
-                hidden
-              ></span>
-            </label>
-            <p class="form-error" data-pinunlock-form-error role="alert" hidden></p>
-            <button
-              class="button button-primary pin-submit"
-              type="submit"
-              data-pin-unlock-submit
-            >
-              Unlock
-            </button>
-            <button
-              class="link-button pin-forgot"
-              type="button"
-              data-pin-forgot
-            >
-              Reset PIN
-            </button>
-          </form>
-
-          <form
-            class="form pin-form pin-reset"
-            data-pin-reset-panel
-            data-pin-reset-form
-            novalidate
-            hidden
-          >
-            <p class="pin-hint">
-              Enter your current PIN, then choose a new PIN. Your records stay on
-              this device.
-            </p>
-            <label class="field">
-              <span class="field-label">Current PIN</span>
-              <input
-                class="input pin-input"
-                type="password"
-                inputmode="numeric"
-                pattern="[0-9]*"
-                maxlength="4"
-                autocomplete="current-password"
-                data-pinreset-input="oldPin"
-              />
-              <span
-                class="field-error"
-                data-pinreset-field-error="oldPin"
-                hidden
-              ></span>
-            </label>
-            <label class="field">
-              <span class="field-label">New PIN</span>
-              <input
-                class="input pin-input"
-                type="password"
-                inputmode="numeric"
-                pattern="[0-9]*"
-                maxlength="4"
-                autocomplete="new-password"
-                data-pinreset-input="newPin"
-              />
-              <span
-                class="field-error"
-                data-pinreset-field-error="newPin"
-                hidden
-              ></span>
-            </label>
-            <label class="field">
-              <span class="field-label">Confirm new PIN</span>
-              <input
-                class="input pin-input"
-                type="password"
-                inputmode="numeric"
-                pattern="[0-9]*"
-                maxlength="4"
-                autocomplete="new-password"
-                data-pinreset-input="confirmPin"
-              />
-              <span
-                class="field-error"
-                data-pinreset-field-error="confirmPin"
-                hidden
-              ></span>
-            </label>
-            <p class="form-error" data-pinreset-form-error role="alert" hidden></p>
-            <div class="form-actions">
-              <button
-                class="button button-danger"
-                type="submit"
-                data-pin-reset-confirm
-              >
-                Reset PIN
-              </button>
-              <button
-                class="button button-secondary"
-                type="button"
-                data-pin-reset-cancel
-              >
-                Back
-              </button>
-            </div>
-          </form>
-
-          <p class="pin-footer">
-            Your records stay offline on this device and are encrypted with a key
-            protected by your PIN. If you forget the PIN, the data cannot be
-            recovered and must be erased.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <div class="app" data-app-shell hidden>
+    <div class="app" data-app-shell data-user-shell hidden>
       <aside class="sidebar">
         <a class="brand" href="#/" aria-label="PayNote dashboard">
           <span class="brand-mark">
@@ -358,43 +185,19 @@
         </a>
 
         <nav class="nav" aria-label="Primary">
-          <a class="nav-link" href="#/" data-nav>
-            <svg class="icon" aria-hidden="true"><use href="#icon-dashboard"></use></svg>
-            <span>Dashboard</span>
-          </a>
-          <a class="nav-link" href="#/receipts/new" data-nav>
-            <svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg>
-            <span>New Receipt</span>
-          </a>
-          <a class="nav-link" href="#/receipts" data-nav>
-            <svg class="icon" aria-hidden="true"><use href="#icon-history"></use></svg>
-            <span>Receipt History</span>
-          </a>
-          <a class="nav-link" href="#/customers" data-nav>
-            <svg class="icon" aria-hidden="true"><use href="#icon-users"></use></svg>
-            <span>Customers</span>
-          </a>
-          <a class="nav-link" href="#/properties" data-nav>
-            <svg class="icon" aria-hidden="true"><use href="#icon-building"></use></svg>
-            <span>Properties</span>
-          </a>
-          <a class="nav-link" href="#/reports" data-nav>
-            <svg class="icon" aria-hidden="true"><use href="#icon-chart"></use></svg>
-            <span>Reports</span>
-          </a>
-          <a class="nav-link" href="#/backup" data-nav>
-            <svg class="icon" aria-hidden="true"><use href="#icon-database"></use></svg>
-            <span>Backup &amp; Restore</span>
-          </a>
-          <a class="nav-link" href="#/settings" data-nav>
-            <svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg>
-            <span>Settings</span>
-          </a>
+          <a class="nav-link" href="#/" data-nav data-nav-role="user"><svg class="icon" aria-hidden="true"><use href="#icon-dashboard"></use></svg><span>Dashboard</span></a>
+          <a class="nav-link" href="#/receipts/new" data-nav data-nav-role="user"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg><span>New Receipt</span></a>
+          <a class="nav-link" href="#/receipts" data-nav data-nav-role="user"><svg class="icon" aria-hidden="true"><use href="#icon-history"></use></svg><span>Receipt History</span></a>
+          <a class="nav-link" href="#/customers" data-nav data-nav-role="user"><svg class="icon" aria-hidden="true"><use href="#icon-users"></use></svg><span>Customers</span></a>
+          <a class="nav-link" href="#/properties" data-nav data-nav-role="user"><svg class="icon" aria-hidden="true"><use href="#icon-building"></use></svg><span>Properties</span></a>
+          <a class="nav-link" href="#/reports" data-nav data-nav-role="user"><svg class="icon" aria-hidden="true"><use href="#icon-chart"></use></svg><span>Reports</span></a>
+          <a class="nav-link" href="#/backup" data-nav data-nav-role="user"><svg class="icon" aria-hidden="true"><use href="#icon-database"></use></svg><span>Backup &amp; Restore</span></a>
+          <a class="nav-link" href="#/settings" data-nav data-nav-role="user"><svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg><span>Settings</span></a>
         </nav>
 
         <div class="sidebar-footer">
           <svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg>
-          <p>Offline-first. Your records stay on this computer and are never uploaded.</p>
+          <p data-mode-copy="sidebar-note">Offline-first. Your records stay on this computer and are never uploaded.</p>
         </div>
       </aside>
 
@@ -405,24 +208,13 @@
             <p class="topbar-section" data-section-title>Dashboard</p>
           </div>
           <div class="topbar-meta">
-            <button
-              class="button button-secondary button-small"
-              type="button"
-              data-pin-lock
-              hidden
-            >
-              Lock
-            </button>
-            <span
-              class="status status-loading"
-              data-storage-status
-              role="status"
-              aria-live="polite"
-            >
+
+            <span class="status status-loading" data-storage-status role="status" aria-live="polite">
               <span class="spinner" aria-hidden="true"></span>
               Checking storage
             </span>
             <span class="badge badge-neutral" data-app-version>v0.1.0</span>
+            <button class="button button-secondary button-small" type="button" data-server-logout hidden>Sign out</button>
           </div>
         </header>
 
@@ -502,7 +294,7 @@
                 <div class="card-header">
                   <div>
                     <h2 class="card-title">Recent activity</h2>
-                    <p class="card-description">The latest receipts saved in this browser.</p>
+                    <p class="card-description" data-mode-copy="dashboard-recent">The latest receipts saved in this browser.</p>
                   </div>
                   <svg class="card-icon" aria-hidden="true"><use href="#icon-history"></use></svg>
                 </div>
@@ -575,8 +367,8 @@
               <section class="card" aria-labelledby="storage-title">
                 <div class="card-header">
                   <div>
-                    <h2 class="card-title" id="storage-title">Local storage</h2>
-                    <p class="card-description">Browser storage health and usage.</p>
+                    <h2 class="card-title" id="storage-title" data-mode-copy="storage-title">Local storage</h2>
+                    <p class="card-description" data-mode-copy="storage-description">Browser storage health and usage.</p>
                   </div>
                   <svg class="card-icon" aria-hidden="true">
                     <use href="#icon-hard-drive"></use>
@@ -600,7 +392,7 @@
                       <dd data-field="usage-bytes">—</dd>
                     </div>
                     <div class="info-row">
-                      <dt>Browser quota</dt>
+                      <dt data-mode-copy="storage-quota-label">Browser quota</dt>
                       <dd data-field="quota-bytes">—</dd>
                     </div>
                     <div class="info-row">
@@ -617,7 +409,7 @@
                 <div class="card-header">
                   <div>
                     <h2 class="card-title" id="location-title">Storage location</h2>
-                    <p class="card-description">
+                    <p class="card-description" data-mode-copy="storage-location-description">
                       Data is kept in this browser profile. Clearing site data removes your records.
                     </p>
                   </div>
@@ -663,13 +455,13 @@
                       <svg class="icon icon-success" aria-hidden="true">
                         <use href="#icon-check"></use>
                       </svg>
-                      Browser storage available
+                      <span data-mode-copy="foundation-storage">Browser storage available</span>
                     </li>
                     <li>
                       <svg class="icon icon-success" aria-hidden="true">
                         <use href="#icon-check"></use>
                       </svg>
-                      Typed local data service ready
+                      <span data-mode-copy="foundation-service">Typed local data service ready</span>
                     </li>
                     <li>
                       <svg class="icon icon-success" aria-hidden="true">
@@ -2021,7 +1813,7 @@
             <div class="page-header">
               <div>
                 <h1 class="page-title" id="backup-title">Backup &amp; Restore</h1>
-                <p class="page-description">Protect your records with local backups.</p>
+                <p class="page-description">Protect your records with backups.</p>
               </div>
             </div>
 
@@ -2038,7 +1830,7 @@
                 </div>
                 <div class="card-content stack">
                   <p class="list-status" data-backup-export-status>
-                    Export includes customers, properties, receipts, settings, and receipt numbering. You will be asked for your PIN to download a backup.
+                    Export includes customers, properties, receipts, settings, and receipt numbering.
                   </p>
                   <p class="form-error" data-backup-export-error role="alert" hidden></p>
                   <div class="form-actions">
@@ -2129,46 +1921,6 @@
                 </div>
               </section>
 
-              <div class="modal" data-backup-pin-modal hidden>
-                <div class="modal-backdrop"></div>
-                <form
-                  class="modal-card"
-                  data-backup-pin-form
-                  role="dialog"
-                  aria-modal="true"
-                  aria-labelledby="backup-pin-title"
-                  novalidate
-                >
-                  <div>
-                    <h2 class="card-title" id="backup-pin-title">Enter your PIN</h2>
-                    <p class="card-description">
-                      Confirm your PIN to download a decrypted copy of your backup.
-                    </p>
-                  </div>
-                  <label class="field">
-                    <span class="field-label">PIN</span>
-                    <input
-                      class="input pin-input"
-                      type="password"
-                      inputmode="numeric"
-                      pattern="[0-9]*"
-                      maxlength="4"
-                      autocomplete="current-password"
-                      data-backup-pin-input
-                    />
-                  </label>
-                  <p class="form-error" data-backup-pin-error role="alert" hidden></p>
-                  <div class="form-actions">
-                    <button class="button button-secondary" type="button" data-backup-pin-cancel>
-                      Cancel
-                    </button>
-                    <button class="button button-primary" type="submit" data-backup-pin-submit>
-                      Download
-                    </button>
-                  </div>
-                </form>
-              </div>
-
               <div class="modal" data-backup-delete-modal hidden>
                 <div class="modal-backdrop"></div>
                 <form
@@ -2179,23 +1931,27 @@
                   aria-labelledby="backup-delete-title"
                   novalidate
                 >
+                  <input
+                    type="text"
+                    name="username"
+                    autocomplete="username"
+                    value="PayNote"
+                    hidden
+                  />
                   <div>
                     <h2 class="card-title" id="backup-delete-title">Delete all data?</h2>
-                    <p class="card-description">
+                    <p class="card-description" data-backup-delete-description>
                       This permanently deletes every customer, property, receipt,
                       and setting from both Individual and Business. This cannot be
                       undone.
                     </p>
                   </div>
                   <label class="field">
-                    <span class="field-label">PIN</span>
+                    <span class="field-label" data-backup-delete-label>Type DELETE</span>
                     <input
-                      class="input pin-input"
-                      type="password"
-                      inputmode="numeric"
-                      pattern="[0-9]*"
-                      maxlength="4"
-                      autocomplete="current-password"
+                      class="input"
+                      type="text"
+                      autocomplete="off"
                       data-backup-delete-input
                     />
                   </label>
@@ -2212,6 +1968,8 @@
               </div>
             </div>
           </section>
+
+
 
           <section
             class="page"
@@ -2234,7 +1992,7 @@
                 <div class="card-header">
                   <div>
                     <h2 class="card-title">Profile details</h2>
-                    <p class="card-description">
+                    <p class="card-description" data-mode-copy="settings-profile-description">
                       Personal or business details that appear on printed receipts. Everything is stored only in this browser.
                     </p>
                   </div>
@@ -2605,6 +2363,225 @@
         </main>
       </div>
     </div>
+
+    <div class="app admin-app" data-admin-shell hidden>
+      <aside class="sidebar admin-sidebar">
+        <a class="brand" href="#/admin" aria-label="PayNote admin dashboard"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg></span><span class="brand-copy"><strong>PayNote Admin</strong><small>Access &amp; control</small></span></a>
+        <nav class="nav" aria-label="Admin">
+          <a class="nav-link" href="#/admin" data-nav data-nav-role="admin" data-nav-group="admin"><svg class="icon" aria-hidden="true"><use href="#icon-dashboard"></use></svg><span>Admin Dashboard</span></a>
+          <a class="nav-link" href="#/admin/users" data-nav data-nav-role="admin"><svg class="icon" aria-hidden="true"><use href="#icon-users"></use></svg><span>User Management</span></a>
+          <a class="nav-link" href="#/admin/create-user" data-nav data-nav-role="admin"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg><span>Create User</span></a>
+          <a class="nav-link" href="#/admin/access" data-nav data-nav-role="admin"><svg class="icon" aria-hidden="true"><use href="#icon-lock"></use></svg><span>Access Control</span></a>
+          <a class="nav-link" href="#/admin/signup" data-nav data-nav-role="admin"><svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg><span>Registration Settings</span></a>
+          <a class="nav-link" href="#/admin/audit" data-nav data-nav-role="admin"><svg class="icon" aria-hidden="true"><use href="#icon-history"></use></svg><span>Audit Logs</span></a>
+          <a class="nav-link" href="#/admin/system" data-nav data-nav-role="admin"><svg class="icon" aria-hidden="true"><use href="#icon-monitor"></use></svg><span>System Settings</span></a>
+        </nav>
+        <div class="sidebar-footer"><svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg><p>Admin controls only. Financial workspace data is isolated per user.</p></div>
+      </aside>
+      <div class="app-body"><header class="topbar"><div class="topbar-context"><p class="topbar-eyebrow">Administration</p><p class="topbar-section" data-admin-section-title>Admin Dashboard</p></div><div class="topbar-meta"><span class="badge badge-neutral" data-admin-user-badge>Admin</span><button class="button button-secondary button-small" type="button" data-admin-logout><svg class="icon" aria-hidden="true"><use href="#icon-logout"></use></svg><span>Sign out</span></button></div></header><main class="content" id="admin-main-content"><p class="form-hint" data-admin-msg hidden></p><section class="page" data-route="/admin" aria-labelledby="admin-dashboard-title" hidden>
+        <div class="page-header"><div><h1 class="page-title" id="admin-dashboard-title">Admin Dashboard</h1><p class="page-description">Overview of account access and registration controls.</p><p class="field-hint" data-admin-last-activity>No activity yet</p></div><button class="button button-secondary" type="button" data-admin-refresh>Refresh</button></div>
+        <div class="stat-grid stat-grid-wide">
+          <div class="stat"><span class="stat-value" data-admin-stat-users>0</span><span class="stat-label">Total users</span><span class="stat-detail" data-admin-stat-users-detail>all accounts</span></div>
+          <div class="stat"><span class="stat-value" data-admin-stat-active>0</span><span class="stat-label">Active</span><span class="stat-detail" data-admin-stat-active-detail>able to sign in</span></div>
+          <div class="stat"><span class="stat-value" data-admin-stat-disabled>0</span><span class="stat-label">Disabled/Suspended</span><span class="stat-detail" data-admin-stat-disabled-detail>access blocked</span></div>
+          <div class="stat"><span class="stat-value" data-admin-stat-admins>0</span><span class="stat-label">Admins</span><span class="stat-detail" data-admin-stat-admins-detail>full access</span></div>
+        </div>
+        <div class="admin-dashboard-grid">
+          <div class="card">
+            <div class="card-header"><div><h2 class="card-title">Signup trend</h2><p class="card-description">New accounts over the last 6 months.</p></div></div>
+            <div class="card-content">
+              <div class="admin-chart" data-admin-signup-chart></div>
+              <p class="list-status" data-admin-signup-summary>—</p>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div><h2 class="card-title">Account health</h2><p class="card-description">Accounts needing attention.</p></div></div>
+            <div class="card-content">
+              <div class="admin-health-list">
+                <div class="admin-health-row"><span>Pending password reset</span><strong data-admin-health-reset>0</strong></div>
+                <div class="admin-health-row"><span>Never signed in</span><strong data-admin-health-never>0</strong></div>
+                <div class="admin-health-row"><span>Dormant &gt; 90 days</span><strong data-admin-health-dormant>0</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><h2 class="card-title">Account status</h2><p class="card-description">Active, disabled, and suspended accounts.</p></div></div>
+          <div class="card-content">
+            <div class="admin-status-bar" data-admin-status-bar>
+              <span class="admin-status-segment admin-status-active" data-admin-status-active-bar></span>
+              <span class="admin-status-segment admin-status-disabled" data-admin-status-disabled-bar></span>
+              <span class="admin-status-segment admin-status-suspended" data-admin-status-suspended-bar></span>
+            </div>
+            <div class="admin-status-legend">
+              <span><i class="admin-status-dot admin-status-active"></i>Active <strong data-admin-status-active>0</strong></span>
+              <span><i class="admin-status-dot admin-status-disabled"></i>Disabled <strong data-admin-status-disabled>0</strong></span>
+              <span><i class="admin-status-dot admin-status-suspended"></i>Suspended <strong data-admin-status-suspended>0</strong></span>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><h2 class="card-title">Quick actions</h2><p class="card-description">Jump to the most common admin tasks.</p></div></div>
+          <div class="card-content">
+            <div class="admin-quick-actions">
+              <a class="admin-quick-action" href="#/admin/users"><svg class="icon" aria-hidden="true"><use href="#icon-users"></use></svg><span>Manage users</span></a>
+              <a class="admin-quick-action" href="#/admin/create-user"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg><span>Create user</span></a>
+              <a class="admin-quick-action" href="#/admin/access"><svg class="icon" aria-hidden="true"><use href="#icon-lock"></use></svg><span>Access control</span></a>
+              <a class="admin-quick-action" href="#/admin/audit"><svg class="icon" aria-hidden="true"><use href="#icon-history"></use></svg><span>Audit logs</span></a>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><h2 class="card-title">Backup</h2><p class="card-description">Create a server-side snapshot now.</p></div><span class="badge badge-neutral" data-admin-backup-last>No snapshot yet</span></div>
+          <div class="card-content">
+            <div class="admin-backup">
+              <button class="button button-secondary" type="button" data-admin-backup>Create backup snapshot</button>
+              <p class="field-hint" data-admin-backup-status>Requires PAYNOTE_BACKUP_DIR on the server.</p>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><h2 class="card-title">Recent activity</h2><p class="card-description">Latest admin audit events.</p></div><a class="button button-secondary button-small" href="#/admin/audit">View all</a></div>
+          <div class="card-content">
+            <div class="admin-recent" data-admin-recent></div>
+            <p class="list-status" data-admin-recent-empty hidden>No admin activity yet.</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><h2 class="card-title">Registration</h2><p class="card-description">Public account creation status.</p></div><span class="badge badge-neutral" data-admin-signup-badge>Loading…</span></div>
+          <div class="card-content"><p class="list-status" data-admin-signup-status>Loading…</p></div>
+        </div>
+      </section><section class="page" data-route="/admin/users" aria-labelledby="admin-users-title" hidden>
+  <div class="page-header"><div><h1 class="page-title" id="admin-users-title">User Management</h1><p class="page-description">View accounts, status, and registration dates.</p></div><p class="field-hint" data-admin-status></p></div>
+  <div class="card">
+    <div class="card-content">
+      <div class="list-toolbar list-toolbar-wrap" role="search">
+        <label class="field field-grow"><span class="field-label">Search users</span><input class="input" type="search" placeholder="Name or email" autocomplete="off" spellcheck="false" data-admin-user-search /></label>
+        <label class="field"><span class="field-label">Role</span><select class="input" data-admin-user-role><option value="">All roles</option><option value="admin">Admin</option><option value="user">User</option></select></label>
+        <label class="field"><span class="field-label">Status</span><select class="input" data-admin-user-status><option value="">All statuses</option><option value="active">Active</option><option value="disabled">Disabled</option><option value="suspended">Suspended</option></select></label>
+        <label class="field"><span class="field-label">Password reset</span><select class="input" data-admin-user-reset><option value="">All</option><option value="required">Required</option><option value="ok">Not required</option></select></label>
+        <label class="field"><span class="field-label">Sort</span><select class="input" data-admin-user-sort><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name</option><option value="login">Last login</option></select></label>
+      </div>
+      <p class="field-hint" data-admin-user-count>—</p>
+      <div class="admin-users" data-admin-users></div>
+    </div>
+  </div>
+</section><section class="page" data-route="/admin/create-user" aria-labelledby="admin-create-title" hidden><div class="page-header"><div><h1 class="page-title" id="admin-create-title">Create User</h1><p class="page-description">Create an account manually and share a temporary password securely.</p></div></div><div class="card"><div class="card-content"><form class="form" data-admin-create-form><div class="form-grid"><label class="field"><span class="field-label">Name</span><input class="input" name="name" type="text" maxlength="120" /></label><label class="field"><span class="field-label">Email</span><input class="input" name="email" type="email" required /></label><label class="field"><span class="field-label">Temporary password</span><input class="input" name="password" type="password" required minlength="8" /></label><label class="field"><span class="field-label">Role</span><select class="input" name="role"><option value="user">User</option><option value="admin">Admin</option></select></label></div><p class="field-hint">User will be required to change password after first sign-in.</p><div class="form-actions"><button class="button button-primary" type="submit">Create user</button></div></form></div></div></section><section class="page" data-route="/admin/access" aria-labelledby="admin-access-title" hidden><div class="page-header"><div><h1 class="page-title" id="admin-access-title">Access Control</h1><p class="page-description">Enable, disable, suspend, reactivate, or reset user access.</p></div></div><div class="card"><div class="card-content"><div class="admin-users" data-admin-access-users></div></div></div></section><section class="page" data-route="/admin/signup" aria-labelledby="admin-signup-title" hidden>
+  <div class="page-header"><div><h1 class="page-title" id="admin-signup-title">Registration Settings</h1><p class="page-description">Control public self-registration and the policy applied to new accounts.</p></div><span class="badge badge-neutral" data-admin-signup-state>Loading…</span></div>
+  <div class="admin-signup-grid">
+    <div class="card">
+      <div class="card-header"><div><h2 class="card-title">Public registration</h2><p class="card-description">Allow visitors to create their own accounts.</p></div></div>
+      <div class="card-content">
+        <label class="toggle-row"><input type="checkbox" data-admin-signup /><span>Allow public account creation</span></label>
+        <p class="field-hint" data-admin-signup-open>Loading…</p>
+        <p class="field-hint">When disabled, only admins can create accounts. Existing users can still sign in.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div><h2 class="card-title">Signup link</h2><p class="card-description">Share this URL with people who should register.</p></div></div>
+      <div class="card-content">
+        <div class="admin-copy-row">
+          <input class="input" type="text" readonly aria-label="Signup link" data-admin-signup-link />
+          <button class="button button-secondary" type="button" data-admin-signup-copy>Copy</button>
+        </div>
+        <p class="field-hint" data-admin-signup-copy-status></p>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div><h2 class="card-title">Signup policy</h2><p class="card-description">Limits and guidance applied to self-registration.</p></div></div>
+    <div class="card-content">
+      <form class="form" data-admin-signup-form>
+        <label class="field">
+          <span class="field-label">Signup notice</span>
+          <textarea class="input input-textarea" maxlength="500" data-admin-signup-notice placeholder="Optional message shown to people creating an account"></textarea>
+        </label>
+        <div class="form-grid">
+          <label class="field">
+            <span class="field-label">Allowed email domains</span>
+            <input class="input" type="text" data-admin-signup-domains placeholder="example.com, company.org" />
+            <span class="field-hint">Leave blank to allow any email domain.</span>
+          </label>
+          <label class="field">
+            <span class="field-label">Max accounts</span>
+            <input class="input" type="number" min="0" max="100000" step="1" data-admin-signup-max-users />
+            <span class="field-hint">0 means unlimited.</span>
+          </label>
+          <label class="field">
+            <span class="field-label">Rate limit per hour</span>
+            <input class="input" type="number" min="1" max="1000" step="1" data-admin-signup-rate-limit />
+            <span class="field-hint">Registration attempts per IP address.</span>
+          </label>
+        </div>
+        <p class="form-error" data-admin-signup-error role="alert" hidden></p>
+        <div class="form-actions"><button class="button button-primary" type="submit">Save policy</button></div>
+      </form>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div><h2 class="card-title">Recent self-registrations</h2><p class="card-description">Accounts created through the public signup form.</p></div><button class="button button-secondary button-small" type="button" data-admin-signup-recent-refresh>Refresh</button></div>
+    <div class="card-content">
+      <p class="field-hint" data-admin-signup-recent-count>Loading…</p>
+      <div class="admin-recent" data-admin-signup-recent></div>
+      <p class="list-status" data-admin-signup-recent-empty hidden>No self-registrations yet.</p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div><h2 class="card-title">Preview</h2><p class="card-description">What people will see on the signup screen.</p></div></div>
+    <div class="card-content"><div class="admin-signup-preview" data-admin-signup-preview>Loading…</div></div>
+  </div>
+</section><section class="page" data-route="/admin/audit" aria-labelledby="admin-audit-title" hidden>
+  <div class="page-header"><div><h1 class="page-title" id="admin-audit-title">Audit Logs</h1><p class="page-description">Recent admin actions.</p></div><div class="page-actions"><button class="button button-secondary" type="button" data-admin-audit-export>Export CSV</button><button class="button button-secondary" type="button" data-admin-audit-refresh>Refresh</button></div></div>
+  <div class="card">
+    <div class="card-content">
+      <div class="list-toolbar list-toolbar-wrap" role="search">
+        <label class="field field-grow"><span class="field-label">Search</span><input class="input" type="search" placeholder="Action, actor, target, details" autocomplete="off" spellcheck="false" data-admin-audit-search /></label>
+        <label class="field"><span class="field-label">Action</span><select class="input" data-admin-audit-action><option value="">All actions</option></select></label>
+        <label class="field"><span class="field-label">Actor</span><input class="input" type="text" placeholder="Actor user ID" autocomplete="off" spellcheck="false" data-admin-audit-actor /></label>
+      </div>
+      <p class="field-hint" data-admin-audit-count>—</p>
+      <div class="table-scroll"><table class="table"><thead><tr><th>Time</th><th>Action</th><th>Actor</th><th>Target</th><th>Details</th></tr></thead><tbody data-admin-audit-body></tbody></table></div>
+      <p class="list-status" data-admin-audit-empty hidden>No audit events yet.</p>
+      <div class="admin-audit-more"><button class="button button-secondary" type="button" data-admin-audit-loadmore hidden>Load more</button></div>
+    </div>
+  </div>
+</section><section class="page" data-route="/admin/system" aria-labelledby="admin-system-title" hidden><div class="page-header"><div><h1 class="page-title" id="admin-system-title">System Settings</h1><p class="page-description">Server and security configuration (read-only).</p></div></div><div class="card"><div class="card-content"><dl class="info-list"><div class="info-row"><dt>Auth</dt><dd>Server-side session (HttpOnly cookie) + scrypt passwords</dd></div><div class="info-row"><dt>Workspace isolation</dt><dd>Per-user workspace (server-enforced)</dd></div><div class="info-row"><dt>Public signup</dt><dd data-admin-system-signup>—</dd></div><div class="info-row"><dt>Email verification</dt><dd>Disabled (not required)</dd></div></dl></div></div></section></main><div class="modal" data-admin-reset-modal hidden>
+      <div class="modal-backdrop" data-admin-reset-cancel></div>
+      <form class="modal-card" data-admin-reset-form role="dialog" aria-modal="true" aria-labelledby="admin-reset-title">
+        <div>
+          <h2 class="card-title" id="admin-reset-title">Reset password</h2>
+          <p class="card-description" data-admin-reset-description>Enter a temporary password for the selected user. They will be required to change it after signing in.</p>
+        </div>
+        <label class="field">
+          <span class="field-label">Temporary password</span>
+          <input class="input" type="text" autocomplete="new-password" minlength="8" required data-admin-reset-input />
+        </label>
+        <p class="field-hint">Use at least 8 characters, including a letter and a number.</p>
+        <p class="form-error" data-admin-reset-error role="alert" hidden></p>
+        <div class="form-actions">
+          <button class="button button-secondary" type="button" data-admin-reset-cancel>Cancel</button>
+          <button class="button button-primary" type="submit" data-admin-reset-submit>Reset password</button>
+        </div>
+      </form>
+    </div>
+    <div class="modal" data-admin-name-modal hidden>
+      <div class="modal-backdrop" data-admin-name-cancel></div>
+      <form class="modal-card" data-admin-name-form role="dialog" aria-modal="true" aria-labelledby="admin-name-title">
+        <div>
+          <h2 class="card-title" id="admin-name-title">Edit name</h2>
+          <p class="card-description" data-admin-name-description>Update the display name for this account.</p>
+        </div>
+        <label class="field">
+          <span class="field-label">Display name</span>
+          <input class="input" type="text" maxlength="120" autocomplete="off" data-admin-name-input />
+        </label>
+        <p class="form-error" data-admin-name-error role="alert" hidden></p>
+        <div class="form-actions">
+          <button class="button button-secondary" type="button" data-admin-name-cancel>Cancel</button>
+          <button class="button button-primary" type="submit" data-admin-name-submit>Save name</button>
+        </div>
+      </form>
+    </div></div></div>
 
     <dialog
       class="app-dialog"

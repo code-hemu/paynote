@@ -103,26 +103,10 @@ describe('index.html shell', () => {
     expect(indexHtml).not.toContain('frame-ancestors')
   })
 
-  it('declares the PIN lock screen and starts the app locked', () => {
-    for (const marker of [
-      'data-pin-screen',
-      'data-pin-panel',
-      'data-pin-setup-form',
-      'data-pin-unlock-form',
-      'data-pin-setup-submit',
-      'data-pin-unlock-submit',
-      'data-pin-forgot',
-      'data-pin-reset-form',
-      'data-pinreset-input="oldPin"',
-      'data-pinreset-input="newPin"',
-      'data-pin-reset-panel',
-      'data-pin-reset-confirm',
-      'data-pin-reset-cancel',
-      'data-pin-lock',
-      'data-app-shell hidden',
-    ]) {
-      expect(indexHtml).toContain(marker)
-    }
+  it('starts with app shells hidden (no PIN screen)', () => {
+    expect(indexHtml).not.toContain('data-pin-screen')
+    expect(indexHtml).toContain('data-app-shell')
+    expect(indexHtml).toContain('data-admin-shell')
   })
 
   it('declares the backup export and restore controls', () => {
@@ -130,13 +114,10 @@ describe('index.html shell', () => {
       'data-backup-export',
       'data-backup-export-error',
       'data-backup-file',
-      'data-backup-pin-modal',
-      'data-backup-pin-form',
-      'data-backup-pin-input',
-      'data-backup-pin-submit',
-      'data-backup-pin-cancel',
       'data-backup-delete-modal',
       'data-backup-delete-form',
+      'data-backup-delete-description',
+      'data-backup-delete-label',
       'data-backup-delete-input',
       'data-backup-delete-submit',
       'data-backup-delete-cancel',
@@ -196,6 +177,80 @@ describe('index.html shell', () => {
 
     for (const field of fields) {
       expect(indexHtml).toContain(`data-field="${field}"`)
+    }
+  })
+
+  it('tags mode-dependent copy so wording can follow the runtime mode', () => {
+    for (const key of [
+      'sidebar-note',
+      'dashboard-recent',
+      'storage-title',
+      'storage-description',
+      'storage-quota-label',
+      'storage-location-description',
+      'foundation-storage',
+      'foundation-service',
+      'settings-profile-description',
+    ]) {
+      expect(indexHtml).toContain(`data-mode-copy="${key}"`)
+    }
+  })
+
+  it('declares the admin dashboard enhancement controls', () => {
+    for (const marker of [
+      'data-admin-refresh',
+      'data-admin-last-activity',
+      'data-admin-signup-chart',
+      'data-admin-signup-summary',
+      'data-admin-health-reset',
+      'data-admin-health-never',
+      'data-admin-health-dormant',
+      'data-admin-status-active-bar',
+      'data-admin-status-disabled-bar',
+      'data-admin-status-suspended-bar',
+      'data-admin-backup',
+      'data-admin-backup-last',
+      'data-admin-backup-status',
+      'data-admin-user-search',
+      'data-admin-user-role',
+      'data-admin-user-status',
+      'data-admin-user-reset',
+      'data-admin-user-sort',
+      'data-admin-user-count',
+      'data-admin-name-modal',
+      'data-admin-name-form',
+      'data-admin-name-input',
+      'data-admin-audit-search',
+      'data-admin-audit-action',
+      'data-admin-audit-actor',
+      'data-admin-audit-count',
+      'data-admin-audit-export',
+      'data-admin-audit-loadmore',
+    ]) {
+      expect(indexHtml).toContain(marker)
+    }
+  })
+
+  it('declares the registration policy controls', () => {
+    for (const marker of [
+      'data-admin-signup-state',
+      'data-admin-signup-open',
+      'data-admin-signup-link',
+      'data-admin-signup-copy',
+      'data-admin-signup-copy-status',
+      'data-admin-signup-form',
+      'data-admin-signup-notice',
+      'data-admin-signup-domains',
+      'data-admin-signup-max-users',
+      'data-admin-signup-rate-limit',
+      'data-admin-signup-error',
+      'data-admin-signup-recent',
+      'data-admin-signup-recent-empty',
+      'data-admin-signup-recent-count',
+      'data-admin-signup-recent-refresh',
+      'data-admin-signup-preview',
+    ]) {
+      expect(indexHtml).toContain(marker)
     }
   })
 })
