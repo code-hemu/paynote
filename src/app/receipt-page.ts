@@ -200,8 +200,8 @@ export function createReceiptPage(
   const form: ReceiptFormController = createReceiptForm(doc, {
     loadCustomers,
     loadProperties,
-    createCustomer: deps.createCustomer,
-    createProperty: deps.createProperty,
+    createCustomer: deps.createCustomer ?? customerService.createCustomer,
+    createProperty: deps.createProperty ?? propertyService.createProperty,
     onCreate: create,
     onUpdate: update,
     onSaved: (message) => {

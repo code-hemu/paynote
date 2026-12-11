@@ -262,6 +262,24 @@ try {
   assert.equal(Array.isArray(auditPayload.events), true)
   assert.equal(auditPayload.events.length > 0, true)
 
+  const adminSystem = await fetch(`${base}/api/admin/system`, { headers: { cookie: adminCookie } })
+  assert.equal(adminSystem.status, 200)
+  const systemPayload = (await adminSystem.json()) as any
+  assert.equal(typeof systemPayload.app.version, 'string')
+  assert.equal(typeof systemPayload.runtime.node, 'string')
+  assert.equal(typeof systemPayload.runtime.uptimeSec, 'number')
+  assert.equal(typeof systemPayload.database.schemaVersion, 'number')
+  assert.equal(typeof systemPayload.database.fileBytes, 'number')
+  assert.equal(typeof systemPayload.database.counts.users, 'number')
+  assert.equal(typeof systemPayload.security.sessionCookie.httpOnly, 'boolean')
+  assert.equal(typeof systemPayload.security.backupKeySet, 'boolean')
+  assert.equal(typeof systemPayload.security.backupDirSet, 'boolean')
+  assert.equal(typeof systemPayload.security.adminEmailCount, 'number')
+  assert.equal(systemPayload.security.passwordHashing, 'scrypt')
+  assert.equal(systemPayload.security.sessionTtlDays, 30)
+  assert.equal(JSON.stringify(systemPayload).includes('@'), false, 'must not leak secrets')
+  const nonAdminSystem = await fetch(`${base}/api/admin/system`, { headers: { cookie: ownerCookie } })
+  assert.equal(nonAdminSystem.status, 403)
 
   process.env.PAYNOTE_CORS_ORIGIN = 'https://app.example'
   const sameOriginRegister = await fetch(`${base}/api/auth/register`, {

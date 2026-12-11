@@ -214,7 +214,7 @@
               Checking storage
             </span>
             <span class="badge badge-neutral" data-app-version>v0.1.0</span>
-            <button class="button button-secondary button-small" type="button" data-server-logout hidden>Sign out</button>
+            <button class="button button-secondary button-small" type="button" data-server-logout hidden><svg class="icon" aria-hidden="true"><use href="#icon-logout"></use></svg><span>Sign out</span></button>
           </div>
         </header>
 
@@ -2468,9 +2468,36 @@
   </div>
 </section><section class="page" data-route="/admin/create-user" aria-labelledby="admin-create-title" hidden><div class="page-header"><div><h1 class="page-title" id="admin-create-title">Create User</h1><p class="page-description">Create an account manually and share a temporary password securely.</p></div></div><div class="card"><div class="card-content"><form class="form" data-admin-create-form><div class="form-grid"><label class="field"><span class="field-label">Name</span><input class="input" name="name" type="text" maxlength="120" /></label><label class="field"><span class="field-label">Email</span><input class="input" name="email" type="email" required /></label><label class="field"><span class="field-label">Temporary password</span><input class="input" name="password" type="password" required minlength="8" /></label><label class="field"><span class="field-label">Role</span><select class="input" name="role"><option value="user">User</option><option value="admin">Admin</option></select></label></div><p class="field-hint">User will be required to change password after first sign-in.</p><div class="form-actions"><button class="button button-primary" type="submit">Create user</button></div></form></div></div></section><section class="page" data-route="/admin/access" aria-labelledby="admin-access-title" hidden><div class="page-header"><div><h1 class="page-title" id="admin-access-title">Access Control</h1><p class="page-description">Enable, disable, suspend, reactivate, or reset user access.</p></div></div><div class="card"><div class="card-content"><div class="admin-users" data-admin-access-users></div></div></div></section><section class="page" data-route="/admin/signup" aria-labelledby="admin-signup-title" hidden>
   <div class="page-header"><div><h1 class="page-title" id="admin-signup-title">Registration Settings</h1><p class="page-description">Control public self-registration and the policy applied to new accounts.</p></div><span class="badge badge-neutral" data-admin-signup-state>Loading…</span></div>
+  <div class="stat-grid admin-signup-stats">
+    <div class="stat">
+      <span class="stat-value" data-admin-signup-stat-status>—</span>
+      <span class="stat-label">Registration</span>
+      <span class="stat-detail">Public signup</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value" data-admin-signup-stat-capacity>—</span>
+      <span class="stat-label">Capacity</span>
+      <span class="stat-detail">Current availability</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value" data-admin-signup-stat-max>—</span>
+      <span class="stat-label">Max accounts</span>
+      <span class="stat-detail">Account cap</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value" data-admin-signup-stat-rate>—</span>
+      <span class="stat-label">Rate limit</span>
+      <span class="stat-detail">Per IP / hour</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value" data-admin-signup-stat-domains>—</span>
+      <span class="stat-label">Domains</span>
+      <span class="stat-detail">Allowed email domains</span>
+    </div>
+  </div>
   <div class="admin-signup-grid">
     <div class="card">
-      <div class="card-header"><div><h2 class="card-title">Public registration</h2><p class="card-description">Allow visitors to create their own accounts.</p></div></div>
+      <div class="card-header"><div><h2 class="card-title">Public registration</h2><p class="card-description">Allow visitors to create their own accounts.</p></div><svg class="card-icon" aria-hidden="true"><use href="#icon-users"></use></svg></div>
       <div class="card-content">
         <label class="toggle-row"><input type="checkbox" data-admin-signup /><span>Allow public account creation</span></label>
         <p class="field-hint" data-admin-signup-open>Loading…</p>
@@ -2478,7 +2505,7 @@
       </div>
     </div>
     <div class="card">
-      <div class="card-header"><div><h2 class="card-title">Signup link</h2><p class="card-description">Share this URL with people who should register.</p></div></div>
+      <div class="card-header"><div><h2 class="card-title">Signup link</h2><p class="card-description">Share this URL with people who should register.</p></div><svg class="card-icon" aria-hidden="true"><use href="#icon-layers"></use></svg></div>
       <div class="card-content">
         <div class="admin-copy-row">
           <input class="input" type="text" readonly aria-label="Signup link" data-admin-signup-link />
@@ -2488,47 +2515,52 @@
       </div>
     </div>
   </div>
-  <div class="card">
-    <div class="card-header"><div><h2 class="card-title">Signup policy</h2><p class="card-description">Limits and guidance applied to self-registration.</p></div></div>
-    <div class="card-content">
-      <form class="form" data-admin-signup-form>
-        <label class="field">
-          <span class="field-label">Signup notice</span>
-          <textarea class="input input-textarea" maxlength="500" data-admin-signup-notice placeholder="Optional message shown to people creating an account"></textarea>
-        </label>
-        <div class="form-grid">
+  <div class="admin-signup-policy-grid">
+    <div class="card">
+      <div class="card-header"><div><h2 class="card-title">Signup policy</h2><p class="card-description">Limits and guidance applied to self-registration.</p></div><svg class="card-icon" aria-hidden="true"><use href="#icon-settings"></use></svg></div>
+      <div class="card-content">
+        <form class="form" data-admin-signup-form>
+          <h3 class="admin-system-group-title">Message</h3>
           <label class="field">
-            <span class="field-label">Allowed email domains</span>
-            <input class="input" type="text" data-admin-signup-domains placeholder="example.com, company.org" />
-            <span class="field-hint">Leave blank to allow any email domain.</span>
+            <span class="field-label">Signup notice</span>
+            <textarea class="input input-textarea" maxlength="500" data-admin-signup-notice placeholder="Optional message shown to people creating an account"></textarea>
+            <span class="field-hint">Shown at the top of the signup form.</span>
           </label>
-          <label class="field">
-            <span class="field-label">Max accounts</span>
-            <input class="input" type="number" min="0" max="100000" step="1" data-admin-signup-max-users />
-            <span class="field-hint">0 means unlimited.</span>
-          </label>
-          <label class="field">
-            <span class="field-label">Rate limit per hour</span>
-            <input class="input" type="number" min="1" max="1000" step="1" data-admin-signup-rate-limit />
-            <span class="field-hint">Registration attempts per IP address.</span>
-          </label>
-        </div>
-        <p class="form-error" data-admin-signup-error role="alert" hidden></p>
-        <div class="form-actions"><button class="button button-primary" type="submit">Save policy</button></div>
-      </form>
+          <h3 class="admin-system-group-title">Limits</h3>
+          <div class="form-grid">
+            <label class="field">
+              <span class="field-label">Allowed email domains</span>
+              <input class="input" type="text" data-admin-signup-domains placeholder="example.com, company.org" />
+              <span class="field-hint">Leave blank to allow any email domain.</span>
+            </label>
+            <label class="field">
+              <span class="field-label">Max accounts</span>
+              <input class="input" type="number" min="0" max="100000" step="1" data-admin-signup-max-users />
+              <span class="field-hint">0 means unlimited.</span>
+            </label>
+            <label class="field">
+              <span class="field-label">Rate limit per hour</span>
+              <input class="input" type="number" min="1" max="1000" step="1" data-admin-signup-rate-limit />
+              <span class="field-hint">Registration attempts per IP address.</span>
+            </label>
+          </div>
+          <p class="form-error" data-admin-signup-error role="alert" hidden></p>
+          <div class="form-actions"><button class="button button-primary" type="submit">Save policy</button></div>
+        </form>
+      </div>
+    </div>
+    <div class="card admin-signup-preview-card">
+      <div class="card-header"><div><h2 class="card-title">Preview</h2><p class="card-description">What people will see on the signup screen.</p></div><svg class="card-icon" aria-hidden="true"><use href="#icon-eye"></use></svg></div>
+      <div class="card-content"><div class="admin-signup-preview" data-admin-signup-preview>Loading…</div></div>
     </div>
   </div>
   <div class="card">
-    <div class="card-header"><div><h2 class="card-title">Recent self-registrations</h2><p class="card-description">Accounts created through the public signup form.</p></div><button class="button button-secondary button-small" type="button" data-admin-signup-recent-refresh>Refresh</button></div>
+    <div class="card-header"><div><h2 class="card-title">Recent self-registrations</h2><p class="card-description">Accounts created through the public signup form.</p></div><div class="card-actions"><button class="button button-secondary button-small" type="button" data-admin-signup-recent-refresh>Refresh</button></div></div>
     <div class="card-content">
       <p class="field-hint" data-admin-signup-recent-count>Loading…</p>
       <div class="admin-recent" data-admin-signup-recent></div>
       <p class="list-status" data-admin-signup-recent-empty hidden>No self-registrations yet.</p>
     </div>
-  </div>
-  <div class="card">
-    <div class="card-header"><div><h2 class="card-title">Preview</h2><p class="card-description">What people will see on the signup screen.</p></div></div>
-    <div class="card-content"><div class="admin-signup-preview" data-admin-signup-preview>Loading…</div></div>
   </div>
 </section><section class="page" data-route="/admin/audit" aria-labelledby="admin-audit-title" hidden>
   <div class="page-header"><div><h1 class="page-title" id="admin-audit-title">Audit Logs</h1><p class="page-description">Recent admin actions.</p></div><div class="page-actions"><button class="button button-secondary" type="button" data-admin-audit-export>Export CSV</button><button class="button button-secondary" type="button" data-admin-audit-refresh>Refresh</button></div></div>
@@ -2545,24 +2577,150 @@
       <div class="admin-audit-more"><button class="button button-secondary" type="button" data-admin-audit-loadmore hidden>Load more</button></div>
     </div>
   </div>
-</section><section class="page" data-route="/admin/system" aria-labelledby="admin-system-title" hidden><div class="page-header"><div><h1 class="page-title" id="admin-system-title">System Settings</h1><p class="page-description">Server and security configuration (read-only).</p></div></div><div class="card"><div class="card-content"><dl class="info-list"><div class="info-row"><dt>Auth</dt><dd>Server-side session (HttpOnly cookie) + scrypt passwords</dd></div><div class="info-row"><dt>Workspace isolation</dt><dd>Per-user workspace (server-enforced)</dd></div><div class="info-row"><dt>Public signup</dt><dd data-admin-system-signup>—</dd></div><div class="info-row"><dt>Email verification</dt><dd>Disabled (not required)</dd></div></dl></div></div></section></main><div class="modal" data-admin-reset-modal hidden>
+</section><section class="page" data-route="/admin/system" aria-labelledby="admin-system-title" hidden>
+          <div class="page-header">
+            <div>
+              <h1 class="page-title" id="admin-system-title">System Settings</h1>
+              <p class="page-description">Server diagnostics, database health, and security posture.</p>
+            </div>
+            <div class="admin-system-actions">
+              <span class="badge badge-neutral" data-admin-system-health>Checking…</span>
+              <button class="button button-secondary button-small" type="button" data-admin-system-refresh>Refresh</button>
+            </div>
+          </div>
+          <div class="stat-grid admin-system-stats">
+            <div class="stat">
+              <span class="stat-value" data-admin-system-uptime>—</span>
+              <span class="stat-label">Uptime</span>
+              <span class="stat-detail">Since last restart</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value" data-admin-system-memory>—</span>
+              <span class="stat-label">Memory</span>
+              <span class="stat-detail">Resident set</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value" data-admin-system-size>—</span>
+              <span class="stat-label">Database</span>
+              <span class="stat-detail">On-disk size</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value" data-admin-system-count-users>—</span>
+              <span class="stat-label">Users</span>
+              <span class="stat-detail">Registered accounts</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value" data-admin-system-count-receipts>—</span>
+              <span class="stat-label">Receipts</span>
+              <span class="stat-detail">Issued records</span>
+            </div>
+          </div>
+          <div class="admin-system-grid">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">System Information</h2>
+                  <p class="card-description">Build, runtime, and clock.</p>
+                </div>
+                <svg class="card-icon" aria-hidden="true"><use href="#icon-monitor"></use></svg>
+              </div>
+              <div class="card-content">
+                <dl class="info-list">
+                  <div class="info-row"><dt>App version</dt><dd data-admin-system-app-version>—</dd></div>
+                  <div class="info-row"><dt>Build mode</dt><dd data-admin-system-mode>—</dd></div>
+                  <div class="info-row"><dt>Built at</dt><dd data-admin-system-built>—</dd></div>
+                  <div class="info-row"><dt>Node runtime</dt><dd data-admin-system-node>—</dd></div>
+                  <div class="info-row"><dt>Platform</dt><dd data-admin-system-platform>—</dd></div>
+                  <div class="info-row"><dt>Server time</dt><dd data-admin-system-server-time>—</dd></div>
+                </dl>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Database</h2>
+                  <p class="card-description">Storage engine and record counts.</p>
+                </div>
+                <svg class="card-icon" aria-hidden="true"><use href="#icon-database"></use></svg>
+              </div>
+              <div class="card-content">
+                <dl class="info-list">
+                  <div class="info-row"><dt>Path</dt><dd class="mono" data-admin-system-db-path>—</dd></div>
+                  <div class="info-row"><dt>Schema version</dt><dd data-admin-system-schema>—</dd></div>
+                  <div class="info-row"><dt>Journal mode</dt><dd data-admin-system-journal>—</dd></div>
+                  <div class="info-row"><dt>Customers</dt><dd data-admin-system-count-customers>—</dd></div>
+                  <div class="info-row"><dt>Properties</dt><dd data-admin-system-count-properties>—</dd></div>
+                  <div class="info-row"><dt>Sessions</dt><dd data-admin-system-count-sessions>—</dd></div>
+                  <div class="info-row"><dt>Audit events</dt><dd data-admin-system-count-audit>—</dd></div>
+                </dl>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Security posture</h2>
+                  <p class="card-description">Transport, session, and backup safeguards.</p>
+                </div>
+                <svg class="card-icon" aria-hidden="true"><use href="#icon-shield"></use></svg>
+              </div>
+              <div class="card-content">
+                <h3 class="admin-system-group-title">Session &amp; transport</h3>
+                <div class="admin-system-checks">
+                  <div class="admin-system-check"><span class="admin-system-check-label">Session cookie</span><span class="badge" data-admin-sec-cookies>—</span></div>
+                  <div class="admin-system-check"><span class="admin-system-check-label">Secure cookies</span><span class="badge" data-admin-sec-secure>—</span></div>
+                  <div class="admin-system-check"><span class="admin-system-check-label">Trust proxy</span><span class="badge" data-admin-sec-proxy>—</span></div>
+                  <div class="admin-system-check"><span class="admin-system-check-label">CORS</span><span class="badge" data-admin-sec-cors>—</span></div>
+                  <div class="admin-system-check"><span class="admin-system-check-label">Session TTL</span><span class="admin-system-check-value" data-admin-sec-session>—</span></div>
+                </div>
+
+                <h3 class="admin-system-group-title">Backups</h3>
+                <div class="admin-system-checks">
+                  <div class="admin-system-check"><span class="admin-system-check-label">Encryption key</span><span class="badge" data-admin-sec-backup-key>—</span></div>
+                  <div class="admin-system-check"><span class="admin-system-check-label">Backup directory</span><span class="badge" data-admin-sec-backup-dir>—</span></div>
+                </div>
+
+                <h3 class="admin-system-group-title">Access &amp; auth</h3>
+                <div class="admin-system-checks">
+                  <div class="admin-system-check"><span class="admin-system-check-label">Admin allowlist</span><span class="admin-system-check-value" data-admin-sec-admin-emails>—</span></div>
+                  <div class="admin-system-check"><span class="admin-system-check-label">Password hashing</span><span class="admin-system-check-value" data-admin-sec-password>—</span></div>
+                  <div class="admin-system-check"><span class="admin-system-check-label">Login rate limit</span><span class="admin-system-check-value" data-admin-sec-rate-login>—</span></div>
+                  <div class="admin-system-check"><span class="admin-system-check-label">Registration rate limit</span><span class="admin-system-check-value" data-admin-sec-rate-register>—</span></div>
+                  <div class="admin-system-check"><span class="admin-system-check-label">Public signup</span><span class="admin-system-check-value" data-admin-system-signup>—</span></div>
+                </div>
+
+                <p class="form-error" data-admin-system-error hidden></p>
+              </div>
+            </div>
+          </div>
+        </section></main><div class="modal" data-admin-reset-modal hidden>
       <div class="modal-backdrop" data-admin-reset-cancel></div>
-      <form class="modal-card" data-admin-reset-form role="dialog" aria-modal="true" aria-labelledby="admin-reset-title">
-        <div>
-          <h2 class="card-title" id="admin-reset-title">Reset password</h2>
-          <p class="card-description" data-admin-reset-description>Enter a temporary password for the selected user. They will be required to change it after signing in.</p>
-        </div>
-        <label class="field">
-          <span class="field-label">Temporary password</span>
-          <input class="input" type="text" autocomplete="new-password" minlength="8" required data-admin-reset-input />
-        </label>
-        <p class="field-hint">Use at least 8 characters, including a letter and a number.</p>
-        <p class="form-error" data-admin-reset-error role="alert" hidden></p>
-        <div class="form-actions">
-          <button class="button button-secondary" type="button" data-admin-reset-cancel>Cancel</button>
-          <button class="button button-primary" type="submit" data-admin-reset-submit>Reset password</button>
-        </div>
-      </form>
+        <form class="modal-card admin-reset-card" data-admin-reset-form role="dialog" aria-modal="true" aria-labelledby="admin-reset-title">
+          <div class="admin-reset-header">
+            <span class="admin-reset-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lock"></use></svg></span>
+            <div>
+              <h2 class="card-title" id="admin-reset-title">Reset password</h2>
+              <p class="card-description" data-admin-reset-description>Set a temporary password for this account.</p>
+            </div>
+          </div>
+          <div class="admin-reset-target">
+            <svg class="icon" aria-hidden="true"><use href="#icon-users"></use></svg>
+            <span class="admin-reset-target-label">Account</span>
+            <span class="admin-reset-target-email" data-admin-reset-email>—</span>
+          </div>
+          <div class="field">
+            <div class="admin-reset-field-head">
+              <span class="field-label">Temporary password</span>
+              <button class="button button-secondary button-small" type="button" data-admin-reset-generate>Generate</button>
+            </div>
+            <input class="input admin-reset-input" type="text" autocomplete="new-password" minlength="8" required aria-label="Temporary password" data-admin-reset-input />
+          </div>
+          <p class="admin-reset-hint"><svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg><span>The user must change this after signing in. Use at least 8 characters, including a letter and a number.</span></p>
+          <p class="form-error" data-admin-reset-error role="alert" hidden></p>
+          <div class="form-actions">
+            <button class="button button-secondary" type="button" data-admin-reset-cancel>Cancel</button>
+            <button class="button button-primary" type="submit" data-admin-reset-submit>Reset password</button>
+          </div>
+        </form>
     </div>
     <div class="modal" data-admin-name-modal hidden>
       <div class="modal-backdrop" data-admin-name-cancel></div>

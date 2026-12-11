@@ -234,6 +234,13 @@ describe('index.html shell', () => {
   it('declares the registration policy controls', () => {
     for (const marker of [
       'data-admin-signup-state',
+      'admin-signup-stats',
+      'admin-signup-policy-grid',
+      'data-admin-signup-stat-status',
+      'data-admin-signup-stat-capacity',
+      'data-admin-signup-stat-max',
+      'data-admin-signup-stat-rate',
+      'data-admin-signup-stat-domains',
       'data-admin-signup-open',
       'data-admin-signup-link',
       'data-admin-signup-copy',
@@ -249,6 +256,63 @@ describe('index.html shell', () => {
       'data-admin-signup-recent-count',
       'data-admin-signup-recent-refresh',
       'data-admin-signup-preview',
+    ]) {
+      expect(indexHtml).toContain(marker)
+    }
+  })
+
+  it('declares the reset password modal controls', () => {
+    for (const marker of [
+      'data-admin-reset-modal',
+      'data-admin-reset-form',
+      'admin-reset-card',
+      'data-admin-reset-description',
+      'data-admin-reset-email',
+      'data-admin-reset-generate',
+      'data-admin-reset-input',
+      'data-admin-reset-error',
+      'data-admin-reset-submit',
+    ]) {
+      expect(indexHtml).toContain(marker)
+    }
+  })
+
+  it('declares the admin system diagnostics and security posture controls', () => {
+    for (const marker of [
+      'admin-system-grid',
+      'admin-system-stats',
+      'data-admin-system-health',
+      'data-admin-system-refresh',
+      'data-admin-system-app-version',
+      'data-admin-system-mode',
+      'data-admin-system-built',
+      'data-admin-system-node',
+      'data-admin-system-platform',
+      'data-admin-system-uptime',
+      'data-admin-system-memory',
+      'data-admin-system-server-time',
+      'data-admin-system-db-path',
+      'data-admin-system-schema',
+      'data-admin-system-journal',
+      'data-admin-system-size',
+      'data-admin-system-count-users',
+      'data-admin-system-count-customers',
+      'data-admin-system-count-properties',
+      'data-admin-system-count-receipts',
+      'data-admin-system-count-sessions',
+      'data-admin-system-count-audit',
+      'data-admin-sec-cookies',
+      'data-admin-sec-secure',
+      'data-admin-sec-proxy',
+      'data-admin-sec-cors',
+      'data-admin-sec-backup-key',
+      'data-admin-sec-backup-dir',
+      'data-admin-sec-admin-emails',
+      'data-admin-sec-password',
+      'data-admin-sec-session',
+      'data-admin-sec-rate-login',
+      'data-admin-sec-rate-register',
+      'data-admin-system-error',
     ]) {
       expect(indexHtml).toContain(marker)
     }

@@ -490,14 +490,6 @@ button {
   gap: 1.25rem;
 }
 
-.card {
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  background: var(--surface);
-  box-shadow: var(--shadow-card);
-  margin: 10px 0;
-}
-
 .span-2 {
   grid-column: 1 / -1;
 }
@@ -1411,6 +1403,14 @@ button {
   font-size: 0.75rem;
 }
 
+.card {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  margin: 10px 0;
+}
+
 .admin-users {
   display: flex;
   flex-direction: column;
@@ -1537,7 +1537,111 @@ button {
 }
 
 .admin-signup-grid .card {
+  margin: 10px 0;
+}
+
+.admin-signup-stats {
+  margin-bottom: 1.25rem;
+}
+
+.admin-signup-stats .stat-value.is-success {
+  color: var(--success);
+}
+
+.admin-signup-stats .stat-value.is-danger {
+  color: var(--danger);
+}
+
+.admin-signup-policy-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.admin-signup-policy-grid .card {
   margin: 0;
+}
+
+.admin-signup-preview-card .admin-signup-preview {
+  min-height: 100%;
+}
+
+.admin-system-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-system-stats {
+  margin-bottom: 1.25rem;
+}
+
+.admin-system-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: 1.25rem;
+}
+
+.admin-system-grid .card {
+  margin: 0;
+}
+
+.admin-system-grid dd {
+  overflow-wrap: anywhere;
+}
+
+.admin-system-grid .badge {
+  white-space: nowrap;
+}
+
+.admin-system-group-title {
+  margin: 0;
+  padding-bottom: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.admin-system-group-title:not(:first-child) {
+  margin-top: 1.25rem;
+}
+
+.admin-system-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.5rem;
+}
+
+.admin-system-check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface-muted);
+  padding: 0.5rem 0.625rem;
+  font-size: 0.8125rem;
+}
+
+.admin-system-check-label {
+  overflow-wrap: anywhere;
+  color: var(--text-muted);
+}
+
+.admin-system-check-value {
+  overflow-wrap: anywhere;
+  font-weight: 500;
+  text-align: right;
+}
+
+.admin-system-check .badge {
+  flex: none;
+  white-space: nowrap;
 }
 
 .admin-copy-row {
@@ -1784,6 +1888,14 @@ button {
   }
 
   .admin-signup-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-signup-policy-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-system-grid {
     grid-template-columns: 1fr;
   }
 
@@ -3249,6 +3361,102 @@ button {
 
 .modal-card .form-actions .button {
   flex: 1;
+}
+
+.admin-reset-card {
+  width: min(26rem, 100%);
+  gap: 0.875rem;
+}
+
+.admin-reset-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.admin-reset-icon {
+  display: inline-flex;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.625rem;
+  background: var(--brand-50);
+  color: var(--brand-500);
+}
+
+.admin-reset-icon .icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.admin-reset-header .card-title {
+  margin: 0 0 0.125rem;
+}
+
+.admin-reset-target {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface-muted);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.admin-reset-target .icon {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  color: var(--text-muted);
+}
+
+.admin-reset-target-label {
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.admin-reset-target-email {
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+
+.admin-reset-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.admin-reset-input {
+  font-family: var(--font-mono);
+  letter-spacing: 0.02em;
+}
+
+.admin-reset-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  border-radius: 0.5rem;
+  background: var(--surface-subtle);
+  padding: 0.625rem 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.admin-reset-hint .icon {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  margin-top: 0.1rem;
+  color: var(--brand-500);
 }
 
 @media (max-width: 900px) {

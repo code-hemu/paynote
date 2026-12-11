@@ -1,5 +1,6 @@
 import { createServer } from 'node:http'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { readFileSync, statSync } from 'node:fs'
 import { openServerDb } from './db.ts'
 import { type StoreContext, ServerStore, isProfile } from './store.ts'
 import { startBackupScheduler } from './backup-scheduler.ts'
@@ -29,6 +30,7 @@ import {
   getAdminSettings,
   getPublicSettings,
   getRegistrationSettings,
+  getSignupRateLimit,
   listAuditLog,
   logAdminAction,
   setAllowedEmailDomains,
@@ -47,7 +49,7 @@ import {
   readJson,
   setSessionCookie,
 } from './http.ts'
-import { clientIp, rateLimit, secureCookies } from './security.ts'
+import { clientIp, rateLimit, secureCookies, trustProxy } from './security.ts'
 
 function hostOf(value: string): string {
   try {
@@ -55,6 +57,29 @@ function hostOf(value: string): string {
   } catch {
     return ''
   }
+}
+
+function readJsonFile(url: URL): Record<string, unknown> | null {
+  try {
+    return JSON.parse(readFileSync(url, 'utf8')) as Record<string, unknown>
+  } catch {
+    return null
+  }
+}
+
+const ROOT_PACKAGE = readJsonFile(new URL('../../package.json', import.meta.url))
+const BUILD_INFO = readJsonFile(new URL('../../dist/paynote-build.json', import.meta.url))
+
+function totalFileBytes(basePath: string): number {
+  let total = 0
+  for (const suffix of ['', '-wal', '-shm']) {
+    try {
+      total += statSync(basePath + suffix).size
+    } catch {
+      // sidecar files may not exist yet
+    }
+  }
+  return total
 }
 
 function isEnvAdmin(user: { email: string } | null): boolean {
@@ -327,6 +352,66 @@ export function createPaynoteHandler(options: { port?: number; dbPath?: string }
         const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(500, Math.floor(rawLimit))) : 100
         const events = listAuditLog(db, limit)
         send(200, { ok: true, events })
+        return
+      }
+
+      if (url.pathname === '/api/admin/system' && method === 'GET') {
+        requireAdmin(user)
+        const count = (table: string) =>
+          Number((db.prepare(`SELECT COUNT(*) AS c FROM ${table}`).get() as { c: number | bigint }).c)
+        const schemaRow = db.prepare('SELECT MAX(version) AS version FROM schema_migrations').get() as
+          | { version: number | bigint | null }
+          | undefined
+        const journalRow = db.prepare('PRAGMA journal_mode').get() as { journal_mode?: string } | undefined
+        const corsOrigin = process.env.PAYNOTE_CORS_ORIGIN ?? ''
+        const adminEmails = (process.env.PAYNOTE_ADMIN_EMAILS ?? '')
+          .split(',')
+          .map((entry) => entry.trim())
+          .filter(Boolean)
+        const memory = process.memoryUsage()
+        const appVersion = typeof ROOT_PACKAGE?.version === 'string' ? ROOT_PACKAGE.version : '0.1.0'
+        const buildMode = typeof BUILD_INFO?.mode === 'string' ? BUILD_INFO.mode : 'selfhosted'
+        const builtAt = typeof BUILD_INFO?.builtAt === 'string' ? BUILD_INFO.builtAt : null
+        send(200, {
+          ok: true,
+          app: { version: appVersion, mode: buildMode, builtAt },
+          runtime: {
+            node: process.version,
+            platform: process.platform,
+            uptimeSec: Math.round(process.uptime()),
+            rssBytes: memory.rss,
+            heapUsedBytes: memory.heapUsed,
+            serverTime: new Date().toISOString(),
+          },
+          database: {
+            path: opened.path,
+            schemaVersion: Number(schemaRow?.version ?? 0),
+            journalMode: journalRow?.journal_mode ?? 'unknown',
+            fileBytes: totalFileBytes(opened.path),
+            counts: {
+              users: count('users'),
+              customers: count('customers'),
+              properties: count('properties'),
+              receipts: count('receipts'),
+              sessions: count('sessions'),
+              audit: count('admin_audit_log'),
+            },
+          },
+          security: {
+            sessionCookie: { httpOnly: true, sameSite, secure },
+            trustProxy: trustProxy(),
+            corsConfigured: Boolean(corsOrigin) && corsOrigin !== '*',
+            backupKeySet: Boolean(process.env.PAYNOTE_BACKUP_KEY),
+            backupDirSet: Boolean(process.env.PAYNOTE_BACKUP_DIR),
+            adminEmailCount: adminEmails.length,
+            passwordHashing: 'scrypt',
+            sessionTtlDays: 30,
+            rateLimits: {
+              login: '20 / 10 min',
+              register: `${getSignupRateLimit(db)} / hour`,
+            },
+          },
+        })
         return
       }
 

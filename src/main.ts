@@ -400,8 +400,10 @@ function renderPasswordReset(root: Document, user: ServerUser): void {
         <p class="auth-description">Your administrator requires a password change before you can continue.</p>
       </div>
       <form class="form auth-form" data-reset-form novalidate>
-        <label class="field"><span class="field-label">Current password</span><input id="pn-current" class="input" type="password" autocomplete="current-password" /></label>
-        <label class="field"><span class="field-label">New password</span><input id="pn-newpass" class="input" type="password" autocomplete="new-password" /></label>
+        <label class="field"><span class="field-label">Temporary password</span><input id="pn-current" class="input" type="password" autocomplete="current-password" placeholder="Enter temporary password" /></label>
+        <label class="field"><span class="field-label">New Password</span><input id="pn-newpass" class="input" type="password" autocomplete="new-password" placeholder="Enter new password" /></label>
+        <label class="field"><span class="field-label">Confirm New Password</span><input id="pn-confirm" class="input" type="password" autocomplete="new-password" placeholder="Re-enter new password" /></label>
+        <p class="auth-notice">Use at least 8 characters, including a letter and a number.</p>
         <p class="form-error" id="pn-reset-msg" role="status" aria-live="polite" hidden></p>
         <button class="button button-primary auth-submit" type="submit">Update password</button>
         <button class="button button-secondary auth-submit" type="button" id="pn-reset-logout">Sign out</button>
@@ -411,6 +413,7 @@ function renderPasswordReset(root: Document, user: ServerUser): void {
   const form = main.querySelector<HTMLFormElement>('[data-reset-form]')
   const current = main.querySelector<HTMLInputElement>('#pn-current')
   const next = main.querySelector<HTMLInputElement>('#pn-newpass')
+  const confirm = main.querySelector<HTMLInputElement>('#pn-confirm')
   const msg = main.querySelector<HTMLParagraphElement>('#pn-reset-msg')
   const logout = main.querySelector<HTMLButtonElement>('#pn-reset-logout')
   const setMessage = (text: string) => { if (!msg) return; msg.textContent = text; msg.hidden = !text }
@@ -424,8 +427,13 @@ function renderPasswordReset(root: Document, user: ServerUser): void {
     e.preventDefault()
     const currentPassword = current?.value ?? ''
     const newPassword = next?.value ?? ''
+    const confirmPassword = confirm?.value ?? ''
     if (newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
       setMessage('Password must be at least 8 characters and include a letter and a number.')
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setMessage('Passwords do not match.')
       return
     }
     setMessage('')

@@ -95,6 +95,8 @@ export async function createAdminPage(root: Document): Promise<void> {
   const resetInput = root.querySelector<HTMLInputElement>('[data-admin-reset-input]')
   const resetError = root.querySelector<HTMLElement>('[data-admin-reset-error]')
   const resetDescription = root.querySelector<HTMLElement>('[data-admin-reset-description]')
+  const resetEmail = root.querySelector<HTMLElement>('[data-admin-reset-email]')
+  const resetGenerate = root.querySelector<HTMLButtonElement>('[data-admin-reset-generate]')
   const resetSubmit = root.querySelector<HTMLButtonElement>('[data-admin-reset-submit]')
   const resetCancelButtons = Array.from(root.querySelectorAll<HTMLElement>('[data-admin-reset-cancel]'))
   const nameModal = root.querySelector<HTMLElement>('[data-admin-name-modal]')
@@ -148,6 +150,43 @@ export async function createAdminPage(root: Document): Promise<void> {
   const signupRecentCount = root.querySelector<HTMLElement>('[data-admin-signup-recent-count]')
   const signupRecentRefresh = root.querySelector<HTMLButtonElement>('[data-admin-signup-recent-refresh]')
   const signupPreview = root.querySelector<HTMLElement>('[data-admin-signup-preview]')
+  const signupStatStatus = root.querySelector<HTMLElement>('[data-admin-signup-stat-status]')
+  const signupStatCapacity = root.querySelector<HTMLElement>('[data-admin-signup-stat-capacity]')
+  const signupStatMax = root.querySelector<HTMLElement>('[data-admin-signup-stat-max]')
+  const signupStatRate = root.querySelector<HTMLElement>('[data-admin-signup-stat-rate]')
+  const signupStatDomains = root.querySelector<HTMLElement>('[data-admin-signup-stat-domains]')
+  const systemError = root.querySelector<HTMLElement>('[data-admin-system-error]')
+  const systemHealth = root.querySelector<HTMLElement>('[data-admin-system-health]')
+  const systemRefresh = root.querySelector<HTMLButtonElement>('[data-admin-system-refresh]')
+  const sysAppVersion = root.querySelector<HTMLElement>('[data-admin-system-app-version]')
+  const sysMode = root.querySelector<HTMLElement>('[data-admin-system-mode]')
+  const sysBuilt = root.querySelector<HTMLElement>('[data-admin-system-built]')
+  const sysNode = root.querySelector<HTMLElement>('[data-admin-system-node]')
+  const sysPlatform = root.querySelector<HTMLElement>('[data-admin-system-platform]')
+  const sysUptime = root.querySelector<HTMLElement>('[data-admin-system-uptime]')
+  const sysMemory = root.querySelector<HTMLElement>('[data-admin-system-memory]')
+  const sysServerTime = root.querySelector<HTMLElement>('[data-admin-system-server-time]')
+  const sysDbPath = root.querySelector<HTMLElement>('[data-admin-system-db-path]')
+  const sysSchema = root.querySelector<HTMLElement>('[data-admin-system-schema]')
+  const sysJournal = root.querySelector<HTMLElement>('[data-admin-system-journal]')
+  const sysSize = root.querySelector<HTMLElement>('[data-admin-system-size]')
+  const sysCountUsers = root.querySelector<HTMLElement>('[data-admin-system-count-users]')
+  const sysCountCustomers = root.querySelector<HTMLElement>('[data-admin-system-count-customers]')
+  const sysCountProperties = root.querySelector<HTMLElement>('[data-admin-system-count-properties]')
+  const sysCountReceipts = root.querySelector<HTMLElement>('[data-admin-system-count-receipts]')
+  const sysCountSessions = root.querySelector<HTMLElement>('[data-admin-system-count-sessions]')
+  const sysCountAudit = root.querySelector<HTMLElement>('[data-admin-system-count-audit]')
+  const secCookies = root.querySelector<HTMLElement>('[data-admin-sec-cookies]')
+  const secSecure = root.querySelector<HTMLElement>('[data-admin-sec-secure]')
+  const secProxy = root.querySelector<HTMLElement>('[data-admin-sec-proxy]')
+  const secCors = root.querySelector<HTMLElement>('[data-admin-sec-cors]')
+  const secBackupKey = root.querySelector<HTMLElement>('[data-admin-sec-backup-key]')
+  const secBackupDir = root.querySelector<HTMLElement>('[data-admin-sec-backup-dir]')
+  const secAdminEmails = root.querySelector<HTMLElement>('[data-admin-sec-admin-emails]')
+  const secPassword = root.querySelector<HTMLElement>('[data-admin-sec-password]')
+  const secSession = root.querySelector<HTMLElement>('[data-admin-sec-session]')
+  const secRateLogin = root.querySelector<HTMLElement>('[data-admin-sec-rate-login]')
+  const secRateRegister = root.querySelector<HTMLElement>('[data-admin-sec-rate-register]')
 
   let allUsers: AdminUser[] = []
   let auditEvents: AdminEvent[] = []
@@ -183,6 +222,7 @@ export async function createAdminPage(root: Document): Promise<void> {
     resetTarget = null
     if (resetError) { resetError.hidden = true; resetError.textContent = '' }
     if (resetInput) resetInput.value = ''
+    if (resetEmail) resetEmail.textContent = '—'
     if (resetSubmit) resetSubmit.disabled = false
   }
 
@@ -191,11 +231,31 @@ export async function createAdminPage(root: Document): Promise<void> {
     resetTarget = account
     if (resetInput) resetInput.value = ''
     if (resetError) { resetError.hidden = true; resetError.textContent = '' }
-    if (resetDescription) resetDescription.textContent = `Enter a temporary password for ${account.email}. They will be required to change it after signing in.`
+    if (resetEmail) resetEmail.textContent = account.email
+    if (resetDescription) resetDescription.textContent = 'Set a temporary password for this account. The user must change it after signing in.'
+    if (resetGenerate) resetGenerate.disabled = false
     if (resetSubmit) resetSubmit.disabled = false
     resetModal.hidden = false
     resetInput?.focus()
   }
+
+  const resetPasswordAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+  const resetPasswordDigits = '23456789'
+  const randomChar = (chars: string) => {
+    const buffer = new Uint32Array(1)
+    globalThis.crypto.getRandomValues(buffer)
+    const index = (buffer[0] ?? 0) % chars.length
+    return chars.charAt(index)
+  }
+  resetGenerate?.addEventListener('click', () => {
+    if (!resetInput) return
+    let value = ''
+    for (let i = 0; i < 10; i += 1) value += randomChar(resetPasswordAlphabet)
+    value += randomChar(resetPasswordDigits) + randomChar(resetPasswordDigits)
+    resetInput.value = `Pn-${value}`
+    resetInput.focus()
+    if (resetError) { resetError.hidden = true; resetError.textContent = '' }
+  })
 
   for (const btn of resetCancelButtons) btn.addEventListener('click', closeResetModal)
   root.addEventListener('keydown', (e) => {
@@ -602,6 +662,23 @@ export async function createAdminPage(root: Document): Promise<void> {
 
   const signupLinkValue = () => `${window.location.origin}${window.location.pathname}`
 
+  const renderSignupStats = (settings: RegistrationSettings) => {
+    if (signupStatStatus) {
+      signupStatStatus.textContent = settings.publicSignupEnabled ? 'Enabled' : 'Disabled'
+      signupStatStatus.classList.toggle('is-success', settings.publicSignupEnabled)
+      signupStatStatus.classList.toggle('is-danger', !settings.publicSignupEnabled)
+    }
+    if (signupStatCapacity) {
+      const open = settings.publicSignupEnabled && settings.registrationOpen
+      signupStatCapacity.textContent = !settings.publicSignupEnabled ? 'Closed' : open ? 'Open' : 'Full'
+      signupStatCapacity.classList.toggle('is-success', open)
+      signupStatCapacity.classList.toggle('is-danger', !open)
+    }
+    if (signupStatMax) signupStatMax.textContent = settings.signupMaxUsers === 0 ? 'Unlimited' : String(settings.signupMaxUsers)
+    if (signupStatRate) signupStatRate.textContent = `${settings.signupRateLimitPerHour}/hr`
+    if (signupStatDomains) signupStatDomains.textContent = settings.allowedEmailDomains.length === 0 ? 'Any' : String(settings.allowedEmailDomains.length)
+  }
+
   const renderSignupPreview = (settings: RegistrationSettings) => {
     if (!signupPreview) return
     const lines: string[] = []
@@ -642,6 +719,7 @@ export async function createAdminPage(root: Document): Promise<void> {
     if (signupMaxUsers) signupMaxUsers.value = String(settings.signupMaxUsers)
     if (signupRateLimit) signupRateLimit.value = String(settings.signupRateLimitPerHour)
     renderSignupPreview(settings)
+    renderSignupStats(settings)
   }
 
   const renderSignupFormPreview = () => {
@@ -652,13 +730,15 @@ export async function createAdminPage(root: Document): Promise<void> {
       .filter(Boolean)
     const rawMax = Number(signupMaxUsers?.value ?? signupSettings.signupMaxUsers)
     const maxUsers = Number.isFinite(rawMax) ? rawMax : 0
-    renderSignupPreview({
+    const next = {
       ...signupSettings,
       signupNotice: (signupNotice?.value ?? '').trim(),
       allowedEmailDomains,
       signupMaxUsers: maxUsers,
       registrationOpen: signupSettings.publicSignupEnabled && (maxUsers === 0 || allUsers.length < maxUsers),
-    })
+    }
+    renderSignupPreview(next)
+    renderSignupStats(next)
   }
 
   const loadSignupActivity = async () => {
@@ -737,6 +817,125 @@ export async function createAdminPage(root: Document): Promise<void> {
     renderUsers(users, accessHost, 'access')
     void loadActivity()
   }
+
+  const formatBytes = (bytes: number): string => {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '0 B'
+    const units = ['B', 'KB', 'MB', 'GB', 'TB']
+    const exponent = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)))
+    const value = bytes / 1024 ** exponent
+    return `${exponent === 0 ? value : value.toFixed(value >= 10 ? 0 : 1)} ${units[exponent]}`
+  }
+
+  const formatUptime = (seconds: number): string => {
+    if (!Number.isFinite(seconds) || seconds < 0) return '—'
+    const days = Math.floor(seconds / 86400)
+    const hours = Math.floor((seconds % 86400) / 3600)
+    const minutes = Math.floor((seconds % 3600) / 60)
+    if (days > 0) return `${days}d ${hours}h`
+    if (hours > 0) return `${hours}h ${minutes}m`
+    return `${minutes}m`
+  }
+
+  const setBadge = (el: HTMLElement | null, text: string, tone: 'success' | 'danger' | 'neutral') => {
+    if (!el) return
+    el.textContent = text
+    el.className = `badge badge-${tone}`
+  }
+
+  const setText = (el: HTMLElement | null, text: string) => {
+    if (el) el.textContent = text
+  }
+
+  const loadSystem = async () => {
+    try {
+      const payload = await api('/api/admin/system')
+      const app = (payload.app ?? {}) as any
+      const runtime = (payload.runtime ?? {}) as any
+      const database = (payload.database ?? {}) as any
+      const security = (payload.security ?? {}) as any
+      const counts = (database.counts ?? {}) as Record<string, number>
+
+      setText(sysAppVersion, app.version ? String(app.version) : '—')
+      setText(sysMode, app.mode ? String(app.mode) : '—')
+      setText(sysBuilt, typeof app.builtAt === 'string' ? String(app.builtAt).replace('T', ' ').slice(0, 19) : 'Unknown')
+      setText(sysNode, runtime.node ? String(runtime.node) : '—')
+      setText(sysPlatform, runtime.platform ? String(runtime.platform) : '—')
+      setText(sysUptime, formatUptime(Number(runtime.uptimeSec)))
+      const rss = formatBytes(Number(runtime.rssBytes))
+      const heap = formatBytes(Number(runtime.heapUsedBytes))
+      setText(sysMemory, rss)
+      if (sysMemory) sysMemory.title = `Resident ${rss} · Heap ${heap}`
+      setText(sysServerTime, typeof runtime.serverTime === 'string' ? `${String(runtime.serverTime).replace('T', ' ').slice(0, 19)} UTC` : '—')
+
+      setText(sysDbPath, database.path ? String(database.path) : '—')
+      setText(sysSchema, Number.isFinite(database.schemaVersion) ? String(database.schemaVersion) : '—')
+      setText(sysJournal, database.journalMode ? String(database.journalMode).toUpperCase() : '—')
+      setText(sysSize, formatBytes(Number(database.fileBytes)))
+      setText(sysCountUsers, String(counts.users ?? 0))
+      setText(sysCountCustomers, String(counts.customers ?? 0))
+      setText(sysCountProperties, String(counts.properties ?? 0))
+      setText(sysCountReceipts, String(counts.receipts ?? 0))
+      setText(sysCountSessions, String(counts.sessions ?? 0))
+      setText(sysCountAudit, String(counts.audit ?? 0))
+
+      const cookie = (security.sessionCookie ?? {}) as any
+      setBadge(secCookies, cookie.httpOnly ? `HttpOnly · SameSite=${cookie.sameSite ?? 'Lax'}` : 'Missing HttpOnly', cookie.httpOnly ? 'success' : 'danger')
+      setBadge(secSecure, cookie.secure ? 'Secure' : 'Not secure (HTTP)', cookie.secure ? 'success' : 'danger')
+      setBadge(secProxy, security.trustProxy ? 'Enabled' : 'Disabled', security.trustProxy ? 'success' : 'neutral')
+      setBadge(secCors, security.corsConfigured ? 'Configured' : 'Same-origin only', security.corsConfigured ? 'success' : 'neutral')
+      const backupKeySet = Boolean(security.backupKeySet)
+      const backupDirSet = Boolean(security.backupDirSet)
+      setBadge(secBackupKey, backupKeySet ? 'Set' : 'Not set', backupKeySet ? 'success' : backupDirSet ? 'danger' : 'neutral')
+      setBadge(secBackupDir, backupDirSet ? 'Set' : 'Not set', backupDirSet ? 'success' : 'neutral')
+      const adminEmailCount = Number(security.adminEmailCount ?? 0)
+      setText(secAdminEmails, adminEmailCount > 0 ? `${adminEmailCount} configured` : 'Not set')
+      setText(secPassword, security.passwordHashing ? String(security.passwordHashing) : '—')
+      setText(secSession, security.sessionTtlDays ? `${security.sessionTtlDays} days` : '—')
+      const rates = (security.rateLimits ?? {}) as any
+      setText(secRateLogin, rates.login ? String(rates.login) : '—')
+      setText(secRateRegister, rates.register ? String(rates.register) : '—')
+
+      const issues: string[] = []
+      if (backupDirSet && !backupKeySet) issues.push('Backup encryption key is not set while a backup directory is configured.')
+      if (systemHealth) {
+        if (issues.length > 0) {
+          systemHealth.textContent = `${issues.length} warning${issues.length > 1 ? 's' : ''}`
+          systemHealth.className = 'badge badge-danger'
+          systemHealth.title = issues.join(' ')
+        } else {
+          systemHealth.textContent = 'All systems nominal'
+          systemHealth.className = 'badge badge-success'
+          systemHealth.removeAttribute('title')
+        }
+      }
+
+      if (systemError) {
+        systemError.hidden = true
+        systemError.textContent = ''
+      }
+    } catch (e) {
+      if (systemHealth) {
+        systemHealth.textContent = 'Unavailable'
+        systemHealth.className = 'badge badge-danger'
+      }
+      if (systemError) {
+        systemError.hidden = false
+        systemError.textContent = e instanceof Error ? e.message : 'Failed to load system diagnostics.'
+      }
+    }
+  }
+
+  systemRefresh?.addEventListener('click', async () => {
+    if (!systemRefresh) return
+    systemRefresh.disabled = true
+    systemRefresh.textContent = 'Refreshing…'
+    try {
+      await loadSystem()
+    } finally {
+      systemRefresh.disabled = false
+      systemRefresh.textContent = 'Refresh'
+    }
+  })
 
   signupToggle?.addEventListener('change', async () => {
     const next = signupToggle.checked
@@ -909,6 +1108,7 @@ export async function createAdminPage(root: Document): Promise<void> {
     if (sectionTitle) sectionTitle.textContent = active?.textContent?.trim() || 'Admin Dashboard'
     if (path === '/admin/audit') void loadAudit()
     if (path === '/admin/signup') void loadSignupActivity()
+    if (path === '/admin/system') void loadSystem()
   }
   window.addEventListener('hashchange', syncRoute)
 
